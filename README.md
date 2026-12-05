@@ -31,9 +31,10 @@
    `update profiles set is_admin = true, status = 'approved' where nickname = '대표님아이디';`
 
 ## 4. 자동 정지 방지
-1. 저장소 Settings → Secrets and variables → Actions → New repository secret.
-2. `SUPABASE_URL`, `SUPABASE_ANON_KEY` 두 개 등록.
-3. Actions 탭 → Supabase Keepalive → Run workflow로 한 번 실행해 성공 확인.
+1. SQL Editor에서 `supabase/08_keepalive.sql` 실행 (게임과 분리된 `keepalive` 표, 공개 키로는 읽기·쓰기 불가).
+2. 저장소 Settings → Secrets and variables → Actions → New repository secret.
+3. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 두 개 등록 (키는 코드·커밋에 절대 넣지 않음).
+4. Actions 탭 → Supabase Keepalive → Run workflow로 한 번 실행해 성공 확인. 이후 3일마다 자동 실행.
 
 ## 5. 영상 암호 맞추기
 회차별 암호 (띄어쓰기 무시): 1회차 `빠른덧셈`, 2회차 `자리차지`, 3회차 `남은하루`, 4회차 `프랭클린`, 5회차 `보름달문`, 6회차 `이층열쇠`, 7회차 `달빛화덕`, 8회차 `모래여우`, 9회차 `물의무게`, 10회차 `빗물의힘`, 11회차 `한눈에쏙`, 12회차 `지도조각`. 영상 대본에 이 암호가 나오도록 맞춥니다.
