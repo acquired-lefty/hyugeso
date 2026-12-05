@@ -1,20 +1,41 @@
-# 저장 위치: 저장소 안 .github/workflows/keepalive.yml
-# 역할: 3일마다 Supabase에 신호를 보내 7일 무활동 자동 정지를 막음
-# 필요: 저장소 Settings > Secrets and variables > Actions 에
-#       SUPABASE_URL, SUPABASE_ANON_KEY 두 개 등록
+# 역할: 3일마다 Supabase keepalive 표의 pinged_at을 지금 시각으로 고쳐 써서 7일 무활동 자동 정지를 막음
+# 필요: supabase/08_keepalive.sql 실행 +
+#       저장소 Settings > Secrets and variables > Actions 에 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 등록
+# 키는 이 파일이나 커밋에 절대 적지 않는다 (Secrets에서만 읽음, 로그에는 *** 로 가려짐)
+# 실패하면 이 실행이 빨간 X(실패)로 표시되고 GitHub가 메일로 알림
 
 name: Supabase Keepalive
 on:
   schedule:
-    - cron: "0 0 */3 * *"   # 3일마다 오전 9시(한국시간)
-  workflow_dispatch:         # 수동 실행 버튼
+    - cron: "17 0 */3 * *"   # 매월 1·4·7…일 00:17 UTC (한국 시간 오전 9시 17분)
+  workflow_dispatch:           # 수동 실행 버튼
+
+permissions: {}
 
 jobs:
   ping:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - name: Ping heartbeat table
+      - name: Upsert keepalive row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          curl -sf "${{ secrets.SUPABASE_URL }}/rest/v1/heartbeat?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_KEY}" ]; then
+            echo "::error::SUPABASE_URL 또는 SUPABASE_SERVICE_ROLE_KEY Secret이 비어 있습니다."
+            exit 1
+          fi
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # 실패(4xx·5xx)면 curl이 오류로 끝나서 워크플로가 실패로 표시됨. 3번까지 다시 시도
+          curl --silent --show-error --fail-with-body \
+            --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 \
+            -X POST "${SUPABASE_URL%/}/rest/v1/keepalive?on_conflict=id" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=representation" \
+            -d "{\"id\":1,\"pinged_at\":\"${NOW}\"}"
+          echo
+          echo "keepalive OK: ${NOW}"
