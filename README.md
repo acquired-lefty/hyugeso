@@ -33,7 +33,7 @@
 ## 4. 자동 정지 방지
 1. SQL Editor에서 `supabase/08_keepalive.sql` 실행 (게임과 분리된 `keepalive` 표, 공개 키로는 읽기·쓰기 불가).
 2. 저장소 Settings → Secrets and variables → Actions → New repository secret.
-3. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 두 개 등록 (키는 코드·커밋에 절대 넣지 않음).
+3. `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 두 개 등록. 키는 Supabase Project Settings → API Keys의 secret 키(`sb_secret_…`) 또는 Legacy 탭의 service_role 키 (코드·커밋에 절대 넣지 않음).
 4. Actions 탭 → Supabase Keepalive → Run workflow로 한 번 실행해 성공 확인. 이후 3일마다 자동 실행.
 
 ## 5. 영상 암호 맞추기

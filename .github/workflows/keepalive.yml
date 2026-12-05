@@ -1,6 +1,7 @@
 # 역할: 3일마다 Supabase keepalive 표의 pinged_at을 지금 시각으로 고쳐 써서 7일 무활동 자동 정지를 막음
 # 필요: supabase/08_keepalive.sql 실행 +
 #       저장소 Settings > Secrets and variables > Actions 에 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 등록
+#       (SUPABASE_SERVICE_ROLE_KEY에는 새 형식 secret 키 sb_secret_… 또는 예전 service_role 키 중 하나)
 # 키는 이 파일이나 커밋에 절대 적지 않는다 (Secrets에서만 읽음, 로그에는 *** 로 가려짐)
 # 실패하면 이 실행이 빨간 X(실패)로 표시되고 GitHub가 메일로 알림
 
@@ -28,12 +29,15 @@ jobs:
             exit 1
           fi
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # 새 형식 secret 키(sb_secret_…)는 apikey 머리말만, 예전 service_role 키(eyJ…로 시작)는 Authorization도 함께 보냄
+          AUTH=()
+          case "${SUPABASE_KEY}" in eyJ*) AUTH=(-H "Authorization: Bearer ${SUPABASE_KEY}") ;; esac
           # 실패(4xx·5xx)면 curl이 오류로 끝나서 워크플로가 실패로 표시됨. 3번까지 다시 시도
           curl --silent --show-error --fail-with-body \
             --retry 3 --retry-delay 20 --retry-all-errors --max-time 30 \
             -X POST "${SUPABASE_URL%/}/rest/v1/keepalive?on_conflict=id" \
             -H "apikey: ${SUPABASE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_KEY}" \
+            "${AUTH[@]}" \
             -H "Content-Type: application/json" \
             -H "Prefer: resolution=merge-duplicates,return=representation" \
             -d "{\"id\":1,\"pinged_at\":\"${NOW}\"}"
