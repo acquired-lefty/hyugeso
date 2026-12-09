@@ -9,7 +9,8 @@ const lock = (x, y) => `
 // open: { kitchen, arcade, bus, basement, floor2, rooftop } — 문/공간이 열렸는지
 // deco: true면 공동 목표 달성 장식(지붕 전구 줄과 축하 깃발)을 그림 (움직이지 않음)
 // unlock: 'floor2'면 위층 창문 불이 켜지고 계단이 나타나는 연출용 요소를 넣음 (CSS .unlock-floor2)
-export function sceneSvg(open, { deco = false, unlock = '' } = {}) {
+// arcadeLit: 오락실 문틀 위 작은 전구 12개 중 켜진 수 (시즌2 회차를 끝낸 수)
+export function sceneSvg(open, { deco = false, unlock = '', arcadeLit = 0 } = {}) {
   const door = (key, label, body) => `
     <g data-door="${key}" class="door ${open[key] ? 'door-open' : 'door-locked'}"
        tabindex="0" role="button" aria-label="${label}${open[key] ? ', 열려 있음' : ', 잠겨 있음'}">${body}</g>`;
@@ -41,9 +42,11 @@ export function sceneSvg(open, { deco = false, unlock = '' } = {}) {
     <text x="72" y="162" text-anchor="middle" class="door-label">부엌</text>`)}
 
   ${door('arcade', '오락실 문', `
-    <rect x="150" y="170" width="64" height="98" fill="#1C2747" stroke="#E5658F" stroke-width="3" opacity=".75"/>
+    <rect x="150" y="170" width="64" height="98" fill="${open.arcade ? '#B8323F' : '#1C2747'}" stroke="#E5658F" stroke-width="3" opacity="${open.arcade ? 1 : 0.75}"/>
     <text x="182" y="162" text-anchor="middle" class="door-label neon">오락실</text>
-    ${lock(172, 204)}`)}
+    ${open.arcade ? `<circle cx="182" cy="198" r="9" fill="#0F1630" stroke="#C9A24A" stroke-width="2.5"/>
+    <rect x="218" y="214" width="10" height="16" rx="2" fill="#B8913A" stroke="#6E5220" stroke-width="1.5"/>
+    <g class="arcade-bulbs" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<circle cx="${153.5 + i * 5.3}" cy="174" r="1.8" fill="${i < arcadeLit ? '#F2E27A' : '#4A5580'}"/>`).join('')}</g>` : lock(172, 204)}`)}
 
   ${door('bus', '버스 승강장', `
     <rect x="300" y="152" width="6" height="116" fill="#8A93B8"/>

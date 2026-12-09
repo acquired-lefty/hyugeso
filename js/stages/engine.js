@@ -333,7 +333,10 @@ const KINDS = {
       rows.forEach((row, i) => row.btns.forEach((b, j) => b.setAttribute('aria-pressed', String(picked[i] === s.bins[j].key))));
       for (const b of s.bins) countEls[b.key].textContent = picked.filter((p) => p === b.key).length;
     }
+    // s.art: 위쪽 그림, s.artOk: 정답 뒤 그림에 붙일 class (13회차 토큰이 굴러가는 연출)
+    const fig = s.art ? h('div', { class: 'exp-figure', html: s.art }) : '';
     body.append(
+      fig,
       h('p', { class: 'ask' }, s.ask),
       h('ul', { class: 'sort-list' }, ...mixIf(ctx.mix, rows).map((row) => row.el)),
       h('div', { class: 'bins' }, ...s.bins.map((b) => h('div', { class: `bin bin-${b.key}` }, h('span', {}, `${b.name} 칸`), countEls[b.key]))));
@@ -346,7 +349,14 @@ const KINDS = {
         onclick: () => {
           if (picked.includes(null)) { say(r.who, '아직 칸을 안 고른 물건이 있는 거지.'); return; }
           attempt();
-          if (picked.every((p, i) => p === s.items[i][1])) { correct(s.okText); return; }
+          if (picked.every((p, i) => p === s.items[i][1])) {
+            if (s.artOk && fig) fig.classList.add(s.artOk);
+            correct(s.okText);
+            return;
+          }
+          // s.wrongMsg: 칸 개수 대신 회차 구성문의 방향 문구, s.itemMsgs: 특정 물건을 틀렸을 때 덧붙이는 문구 (13회차)
+          const extra = Object.entries(s.itemMsgs || {}).find(([i]) => picked[i] !== s.items[i][1]);
+          if (s.wrongMsg) { wrong(extra ? `${s.wrongMsg} ${extra[1]}` : s.wrongMsg); return; }
           const off = s.bins.map((b) => {
             const have = picked.filter((p) => p === b.key).length;
             const need = s.items.filter(([, k]) => k === b.key).length;

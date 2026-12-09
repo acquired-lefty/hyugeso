@@ -4,12 +4,12 @@
 import { store } from './store.js';
 import { h, clueHash } from './ui.js';
 import { XP_LABEL } from './xp.js';
-import { SEASON1, opensDate, DOOR_MAP } from './stages/index.js';
+import { ALL_STAGES, opensDate, DOOR_MAP } from './stages/index.js';
 import { avatarSvg, normalizeAvatar } from './avatar.js';
 import { youtubeId } from './video.js';
 
 const root = document.getElementById('app');
-const STAGE = Object.fromEntries(SEASON1.map((s) => [s.id, s]));
+const STAGE = Object.fromEntries(ALL_STAGES.map((s) => [s.id, s]));
 let conceptTitle = {};
 
 const dash = (v) => (v == null || v === '' ? '–' : v);
@@ -165,9 +165,9 @@ function passwordBox(approved) {
 // ---------- 회차 설정: 공개 날짜·유튜브 영상 주소 ----------
 async function settingsPanel(profile) {
   const [settings, keys] = await Promise.all([store.loadSettings(), store.adminClueKeys()]);
-  const mods = Object.fromEntries(await Promise.all(SEASON1.filter((s) => s.open && s.load).map(async (s) => [s.id, (await s.load()).default])));
+  const mods = Object.fromEntries(await Promise.all(ALL_STAGES.filter((s) => s.open && s.load).map(async (s) => [s.id, (await s.load()).default])));
   const msg = h('p', { class: 'form-note', role: 'status' });
-  const rows = await Promise.all(SEASON1.map(async (s) => {
+  const rows = await Promise.all(ALL_STAGES.map(async (s) => {
     const cur = settings[s.id] || {};
     const key = keys?.[s.id] || '';
     const keyInput = h('input', { type: 'text', value: key, maxlength: 30, placeholder: '영상 암호', 'aria-label': `${s.week}회차 영상 암호` });
@@ -338,7 +338,7 @@ async function boot() {
 }
 
 async function loadConceptTitles() {
-  const mods = await Promise.all(SEASON1.filter((s) => s.open && s.load).map(async (s) => [s, (await s.load()).default]));
+  const mods = await Promise.all(ALL_STAGES.filter((s) => s.open && s.load).map(async (s) => [s, (await s.load()).default]));
   conceptTitle = Object.fromEntries(mods.map(([s, m]) => [m.conceptId, `${s.week}회 ${s.subject}`]));
 }
 

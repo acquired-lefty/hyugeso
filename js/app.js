@@ -2,7 +2,8 @@ import { store, STATUS_MESSAGE } from './store.js';
 import { h, bubble, normalize, clueHash, josa } from './ui.js';
 import { sceneSvg } from './scene.js';
 import { levelProgress, XP_LABEL } from './xp.js';
-import { SEASON1, TEAM_GOAL_ID, CLUE_TOTAL, DOOR_MAP, stageStatus, opensLabel, hostFor } from './stages/index.js';
+import { SEASON1, SEASON2, ALL_STAGES, TEAM_GOAL_ID, CLUE_TOTAL, DOOR_MAP, stageStatus, opensLabel, hostFor } from './stages/index.js';
+import { arcadeDoorSvg, BULBS } from './stages/arcade.js';
 import { LINES } from './characters.js';
 import { AVATAR_PARTS, avatarSvg, normalizeAvatar } from './avatar.js';
 import { youtubeId, embedUrl, watchUrl } from './video.js';
@@ -144,7 +145,7 @@ async function renderHub() {
   const teamDone = !!team && team.current >= team.target;
   teamBadge = teamDone && helped;
   const open = {
-    kitchen: true, arcade: false, bus: false,
+    kitchen: true, arcade: true, bus: false, // 오락실 문 앞(시즌2)은 항상 갈 수 있음
     floor2: !!progress[FLOOR2_STAGE]?.cleared,
     rooftop: !!progress[FLOOR2_STAGE]?.cleared, // 옥상은 2층에서 이어짐
     basement: !!progress[BASEMENT_STAGE]?.cleared,
@@ -160,12 +161,13 @@ async function renderHub() {
     : teamDone
       ? '부엌 공동 목표를 다 채운 거지. 친구들 덕분에 휴게소가 반짝이는 거지.'
       : '불 켜진 문을 눌러 보는 거지.'));
-  const scene = h('section', { class: `scene ${unlock ? `unlock-${unlock}` : ''}`, html: sceneSvg(open, { deco: teamDone, unlock }) });
+  const scene = h('section', { class: `scene ${unlock ? `unlock-${unlock}` : ''}`, html: sceneSvg(open, { deco: teamDone, unlock, arcadeLit: arcadeLit(progress) }) });
 
   scene.querySelectorAll('[data-door]').forEach((el) => {
     const go = () => {
       const key = el.dataset.door;
       if (key === 'kitchen') guard(renderKitchen);
+      else if (key === 'arcade') guard(renderArcade);
       else if (key === 'floor2' && open.floor2) guard(renderFloor2);
       else if (key === 'rooftop' && open.rooftop) guard(renderRooftop);
       else if (key === 'basement' && open.basement) guard(renderBasement);
@@ -238,9 +240,35 @@ async function renderFloor2() {
           h('strong', {}, '단서 전시실'), h('span', { class: 'small' }, '모은 단서와 회차 영상을 다시 봐요.')))));
 }
 
+// ---------- 오락실 문 앞 (시즌2) ----------
+// 문틀 위 전구: 시즌2 회차를 끝낸 수만큼 켜짐 (12개가 다 켜지면 문이 열림)
+const arcadeLit = (progress) => Math.min(BULBS, SEASON2.filter((s) => progress[s.id]?.cleared).length);
+const ARCADE_LINE = {
+  kkam: '빨간 오락실 문 앞인 거지. 문틀 위 전구가 다 켜지면 문이 열린다는 거지.',
+  tipo: '오락실 문 앞이야. 전구가 하나씩 켜지는 중. Not bad.',
+  ddal: '오락실 문 앞입니다만. 전구가 다 켜지면 문이 열립니다만.',
+};
+
+async function renderArcade() {
+  const progress = await store.allProgress();
+  const lit = arcadeLit(progress);
+  const open = SEASON2.filter((s) => stageStatus(s, { settings }) === 'open');
+  const who = hostFor(open.length ? open[open.length - 1].week : SEASON2[0].week);
+  root.replaceChildren(
+    statusBar(),
+    h('section', { class: 'panel arcade' },
+      h('header', { class: 'stage-head' },
+        h('button', { class: 'link', onclick: () => guard(renderHub) }, '휴게소로'),
+        h('span', { class: 'stage-step' }, '오락실 문 앞')),
+      h('h2', {}, '1층 복도 끝, 오락실 문 앞'),
+      h('div', { class: 'exp-figure arcade-door', 'data-lit': lit, html: arcadeDoorSvg(lit) }),
+      bubble(who, ARCADE_LINE[who]),
+      h('ol', { class: 'weeks arcade-weeks' }, ...SEASON2.map((s) => weekCard(s, progress)))));
+}
+
 async function renderPracticeRoom() {
   const progress = await store.allProgress();
-  const done = SEASON1.filter((s) => s.load && progress[s.id]?.cleared);
+  const done = ALL_STAGES.filter((s) => s.load && progress[s.id]?.cleared);
   const items = await Promise.all(done.map(async (s) => ({ s, mod: (await s.load()).default })));
   const usable = items.filter(({ mod }) => mod.review?.length);
   root.replaceChildren(
@@ -324,7 +352,7 @@ async function renderGallery() {
       pageHead('단서 전시실', renderFloor2),
       h('h2', {}, '단서 전시실'),
       bubble('kkam', '모은 단서와 회차 영상을 모아 둔 거지. 못 찾은 단서는 영상을 다시 보면 있는 거지.'),
-      h('ol', { class: 'gallery' }, ...SEASON1.map((s) => {
+      h('ol', { class: 'gallery' }, ...ALL_STAGES.map((s) => {
         const got = clues[s.id];
         const video = youtubeId(settings[s.id]?.video_url);
         return h('li', { class: 'gallery-item' },
@@ -374,7 +402,7 @@ async function renderBasement() {
 async function renderClueBook() {
   const clues = await store.listClues();
   const day = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
-  const cards = SEASON1.map((s) => {
+  const cards = ALL_STAGES.map((s) => {
     const got = clues[s.id];
     return h('li', { class: `clue-card ${got ? 'is-got' : ''}` },
       h('span', { class: 'clue-week' }, `${s.week}회`),
@@ -445,7 +473,8 @@ function weekCard(s, progress, { inKitchen = false } = {}) {
 const homeOf = (s) => ({
   floor2: { go: renderFloor2, label: '2층으로' },
   rooftop: { go: renderRooftop, label: '옥상으로' },
-}[s.place] || { go: renderKitchen, label: '부엌으로' });
+  arcade: { go: renderArcade, label: '오락실 문 앞으로' },
+}[s.place || s.area] || { go: renderKitchen, label: '부엌으로' });
 
 async function renderKitchen() {
   const progress = await store.allProgress();
@@ -504,6 +533,14 @@ async function renderClue(stageMeta, afterResult) {
           h('strong', {}, `지도 조각 ${k}/${DOOR_MAP.total}`),
           h('span', { class: 'small' }, '지하 옛 주인 관리실의 벽 지도에 한 칸이 채워졌어요.')));
       }
+      // 회차별 단서 연출 (13회차: 둥근 창 너머 불빛 두 개 + '띠링!')
+      const fx = mod.stage?.result?.clueFx;
+      if (fx && !root.querySelector('.clue-fx')) {
+        note.after(h('div', { class: 'clue-fx', role: 'status' },
+          h('div', { class: 'exp-figure', html: fx.art }),
+          fx.sound ? h('strong', { class: 'clue-fx-sound' }, fx.sound) : '',
+          bubble(who, fx.line)));
+      }
       // 맞힌 뒤에는 확인 버튼을 다음 화면으로 가는 버튼으로 바꿈
       input.disabled = true;
       const next = h('button', { class: 'btn primary', type: 'button', onclick: goBack }, backLabel);
@@ -532,7 +569,7 @@ async function renderClue(stageMeta, afterResult) {
 const REVIEW_TRIES = 2;
 
 async function findStageByConcept(conceptId) {
-  for (const s of SEASON1.filter((x) => x.open && x.load)) {
+  for (const s of ALL_STAGES.filter((x) => x.open && x.load)) {
     const mod = (await s.load()).default;
     if (mod.conceptId === conceptId) return { meta: s, mod };
   }

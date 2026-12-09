@@ -524,6 +524,25 @@ textarea {
 .map-slot { min-height: 36px; border: 2px dashed #C9A574; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #7A5A2E; }
 .map-slot.is-got { border-style: solid; background: #F2A93B; color: #1A1F33; }
 
+/* 13회차·시즌2: 오락실 문 전구, 투입구 갈림길 토큰, 둥근 창 불빛 */
+.arcade-art .bulb { fill: #4A5580; stroke: #2A3256; stroke-width: 1.5; }
+.arcade-art .bulb.is-on { fill: #F2E27A; stroke: #C9A24A; }
+.arcade-art .bulb.is-new, .bulb-first .arcade-art .bulb:first-child { fill: #F2E27A; stroke: #C9A24A; animation: bulb-blink .5s ease-in-out 4; }
+@keyframes bulb-blink { 50% { opacity: .25; } }
+.arcade-door svg { max-width: 360px; }
+.inlet-path .token { transition: none; }
+.is-rolled .inlet-path .t-in { animation: roll-in 1.2s ease-in forwards; }
+.is-rolled .inlet-path .t-back1 { animation: roll-back 1.4s ease-in .5s forwards; }
+.is-rolled .inlet-path .t-back2 { animation: roll-back2 1.4s ease-in 1s forwards; }
+@keyframes roll-in { to { transform: translate(0, 108px); } }
+@keyframes roll-back { 40% { transform: translate(0, 44px); } to { transform: translate(-80px, 96px); } }
+@keyframes roll-back2 { 40% { transform: translate(0, 44px); } to { transform: translate(-62px, 86px); } }
+.clue-fx { display: grid; justify-items: center; gap: 6px; margin: 8px 0; }
+.clue-fx .exp-art { max-width: 180px; }
+.clue-fx-sound { font-size: 1.3rem; color: var(--neon, #E5658F); letter-spacing: .05em; }
+.window-eyes .eyes { animation: eyes-blink 1.6s ease-in-out 3; }
+@keyframes eyes-blink { 0%, 30%, 60%, 100% { opacity: 1; } 15%, 45% { opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .flicker, .char-kkam .eyes, .scene.unlock-floor2 .floor2-dim, .scene.unlock-floor2 .stairs { animation: none; }
   .scene.unlock-floor2 .floor2-dim { opacity: 0; }
@@ -536,4 +555,8 @@ textarea {
   .btn.primary:active, .box:active .box-art, .pad-key:active:not(:disabled) { transform: none; }
   .wheel.is-new { animation: none; }
   .wheel-door, .wheel-shackle { transition: none; }
+  .arcade-art .bulb.is-new, .bulb-first .arcade-art .bulb:first-child, .window-eyes .eyes { animation: none; }
+  .is-rolled .inlet-path .t-in { animation: none; transform: translate(0, 108px); }
+  .is-rolled .inlet-path .t-back1 { animation: none; transform: translate(-80px, 96px); }
+  .is-rolled .inlet-path .t-back2 { animation: none; transform: translate(-62px, 86px); }
 }
