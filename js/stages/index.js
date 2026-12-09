@@ -1,11 +1,12 @@
-// 시즌1 '부엌문 편' 12회차.
+// 시즌1 '부엌문 편' 12회차(1~12회) + 시즌2 '오락실 문' 12회차(13~24회).
 // open: 스테이지가 완성되고 영상 암호까지 정해졌으면 true (load만 있고 open: false면 만드는 중)
 // opensAt: 기본 공개 날짜(한국 시간 0시). 매주 월·목 공개 일정 (3회차 2026-10-12 시작)
 //   대표님이 대시보드 "회차 설정"에서 날짜를 바꾸면 그 날짜(stage_settings)가 우선함
 // 대표님(관리자) 계정은 공개 날짜 전에도 미리 해 볼 수 있음
 // place: 'floor2'면 2층(옛 푸드코트), 'rooftop'이면 2층에서 이어지는 옥상 정원의 방에서 시작 (6회차 클리어로 열림), room: 방 이름
 export const TEAM_GOAL_ID = 's1-kitchen';
-export const CLUE_TOTAL = 12;
+// 시즌2 회차(area: 'arcade')는 휴게소의 빨간 오락실 문 앞에서 시작 (항상 열려 있음)
+export const CLUE_TOTAL = 24;
 // 옛 주인 관리실 벽의 '문 지도' 7칸. pieces: 칸을 채우는 단서(회차) ID를 순서대로. 시즌2부터 회차 ID를 뒤에 더한다.
 export const DOOR_MAP = { total: 7, pieces: ['s1-w12'] };
 
@@ -23,6 +24,27 @@ export const SEASON1 = [
   { id: 's1-w11', week: 11, title: '옛 푸드코트의 판매 장부', subject: '수학: 자료와 가능성', opensAt: '2026-11-09', open: true, load: () => import('./s1-w11.js'), place: 'floor2', room: '옛 사무실' },
   { id: 's1-w12', week: 12, title: '지하 방의 번호 자물쇠', subject: '통합: 시즌 복습', opensAt: '2026-11-12', open: true, load: () => import('./s1-w12.js') },
 ];
+
+// 시즌2 '오락실 문': 회차 ID는 s2-wNN, week는 13부터 이어서 셈 (진행 캐릭터 hostFor·화면의 'n회'가 시즌1에 이어짐)
+// 14회차부터는 제목이 정해지면 바꾸고, 만들 때 open·load·opensAt을 넣는다 (내부 일정 2026-12-10 ~ 2027-01-18, 월·목)
+const s2 = (n, title, subject, extra = {}) => ({ id: `s2-w${String(n).padStart(2, '0')}`, week: 12 + n, title, subject, area: 'arcade', open: false, ...extra });
+export const SEASON2 = [
+  s2(1, '오락실 투입구의 비밀', '과학: 자석의 성질', { opensAt: '2026-12-10', open: true, load: () => import('./s2-w01.js') }),
+  s2(2, '핀볼 공이 튀는 방향', '수학: 각도'),
+  s2(3, '게임기 버튼의 영어', '영어: 쉬운 낱말'),
+  s2(4, '점으로 그린 그림', '미술: 점과 칸'),
+  s2(5, '발판 게임과 박자', '체육: 리듬 표현'),
+  s2(6, '중간 미션: 점수의 규칙', '수학: 규칙 찾기'),
+  s2(7, '레이저 미로와 거울', '과학: 빛의 직진·반사'),
+  s2(8, '옛날 게임 음악', '음악: 소리 높낮이'),
+  s2(9, '한 판만 더?', '도덕: 스스로 정한 약속'),
+  s2(10, '윷놀이 설명하기', '국어: 차례대로 설명하기'),
+  s2(11, '동전 1개의 선택', '사회: 경제'),
+  s2(12, '피날레: 최고 점수판', '통합: 시즌 복습'),
+];
+
+// 모든 회차 (단서 도감·전시실·복습실·복습 퀴즈·대시보드)
+export const ALL_STAGES = [...SEASON1, ...SEASON2];
 
 // 진행 캐릭터: 2회마다 교대 (1~2회 규리사 → 3~4회 티포 → 5~6회 자판남 → 반복). 영상 내레이터와 같음
 export const hostFor = (week) => ['kkam', 'tipo', 'ddal'][Math.floor((week - 1) / 2) % 3];

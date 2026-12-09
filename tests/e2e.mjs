@@ -4,7 +4,7 @@
 // 실행: python3 -m http.server 8000 & node tests/e2e.mjs   (BASE 환경변수로 주소 변경)
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { SEASON1, DOOR_MAP, hostFor } from '../js/stages/index.js';
+import { SEASON1, ALL_STAGES, DOOR_MAP, hostFor } from '../js/stages/index.js';
 import { boxTarget } from '../js/stages/engine.js';
 
 // 영상 암호 (화면 코드에는 지문만 있음)
@@ -164,14 +164,14 @@ async function checkOverflow(p, w, tag) {
 
 const browser = await chromium.launch();
 const stages = [];
-for (const meta of SEASON1.filter((s) => s.open && s.load)) {
+for (const meta of ALL_STAGES.filter((s) => s.open && s.load)) {
   const mod = (await meta.load()).default;
   const answer = ANSWERS[meta.id];
   if (!answer) fail(`${meta.id}: tests/clue-answers.json에 암호가 없음`);
   else if (hashOf(answer) !== mod.clue.hash) fail(`${meta.id}: 회차 파일의 clue.hash가 암호 '${answer}'와 맞지 않음`);
   stages.push({ meta, mod, answer: answer || '' });
 }
-for (const meta of SEASON1.filter((s) => s.load)) checkRules(meta, (await meta.load()).default, ANSWERS[meta.id]);
+for (const meta of ALL_STAGES.filter((s) => s.load)) checkRules(meta, (await meta.load()).default, ANSWERS[meta.id]);
 
 for (const [name, w] of WIDTHS) {
   const full = name === 'mobile';
@@ -180,7 +180,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-01T09:00:00+09:00')); // 모든 회차 공개 이후
+  await p.clock.setFixedTime(new Date('2026-12-11T09:00:00+09:00')); // 모든 회차 공개 이후
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
@@ -191,14 +191,21 @@ for (const [name, w] of WIDTHS) {
   for (const { meta, mod, answer } of stages) {
     const tag = `${name}/${meta.id}`;
     try {
-      await p.click('[data-door="kitchen"]');
-      await p.waitForSelector('.weeks');
-      if (meta.place) {
+      if (meta.area === 'arcade') {
+        // 시즌2: 휴게소의 빨간 오락실 문 → 오락실 문 앞 회차 목록
+        await p.click('[data-door="arcade"]');
+        await p.waitForSelector('.arcade-weeks');
+        await p.locator('.arcade-weeks .week', { hasText: meta.title }).locator('button:text-is("시작")').click();
+      } else if (meta.place) {
+        await p.click('[data-door="kitchen"]');
+        await p.waitForSelector('.weeks');
         // 2층·옥상 방 회차: 부엌 카드는 2층으로 안내 → 2층 방 목록에서 시작
         await p.locator('.week', { hasText: meta.title }).locator('.btn').first().click();
         await p.waitForSelector('.place-rooms');
         await p.locator('.place-rooms .week', { hasText: meta.title }).locator('button:text-is("시작")').click();
       } else {
+        await p.click('[data-door="kitchen"]');
+        await p.waitForSelector('.weeks');
         await p.locator('.week', { hasText: meta.title }).locator('button:text-is("시작")').click();
       }
       await p.waitForSelector('.stage h2');
@@ -240,6 +247,8 @@ for (const [name, w] of WIDTHS) {
       if (!/단서 카드 획득/.test(said)) fail(`${tag}: 암호 입력 실패 (${said})`);
       if (!(await p.locator(`.talk .bubble-${hostFor(meta.week)}`).count())) fail(`${tag}: 암호 화면 대사가 진행 캐릭터가 아님`);
       await checkOverflow(p, w, `${tag}/clue`);
+      // 회차별 단서 연출 (13회차 둥근 창 불빛)
+      if (mod.stage.result?.clueFx && !(await p.locator('.clue-fx').count())) fail(`${tag}: 단서 연출이 없음`);
       // 문 지도 칸을 채우는 단서: 맞힌 뒤에만 '○/7' 안내
       if (DOOR_MAP.pieces.includes(meta.id)) {
         const banner = await p.locator('.map-banner').innerText();
@@ -269,8 +278,20 @@ for (const [name, w] of WIDTHS) {
         await p.click('.basement .stage-head button');
         await p.waitForSelector('.scene');
       }
+      // 시즌2 회차 첫 클리어 뒤: 오락실 문틀 전구가 하나 켜짐
+      if (meta.area === 'arcade') {
+        await p.click('[data-door="arcade"]');
+        await p.waitForSelector('.arcade-door');
+        const lit = await p.locator('.arcade-door .bulb.is-on').count();
+        const want = stages.filter((x) => x.meta.area === 'arcade' && stages.indexOf(x) <= stages.findIndex((y) => y.meta === meta)).length;
+        if (lit !== want) fail(`${tag}: 오락실 문 전구 ${lit}개 (기대 ${want})`);
+        if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-arcade.png`, fullPage: true });
+        await checkOverflow(p, w, `${tag}/arcade`);
+        await p.click('.arcade .stage-head button');
+        await p.waitForSelector('.scene');
+      }
       await p.click('.strip-link');
-      const card = p.locator('.clue-card').nth(SEASON1.indexOf(meta));
+      const card = p.locator('.clue-card').nth(ALL_STAGES.indexOf(meta));
       if ((await card.locator('.clue-word').innerText()) !== answer.replace(/\s+/g, '')) fail(`${tag}: 단서 도감에 암호가 안 보임`);
       await p.click('.clue-book button:text-is("휴게소로")');
       await p.waitForSelector('.scene');
@@ -288,7 +309,7 @@ await browser.close();
 
 // 만드는 중인 회차(load는 있고 open: false)와 2층·지하 화면 (휴대폰 폭에서 한 번)
 async function extraChecks(p, w) {
-  const draft = SEASON1.filter((s) => !s.open && s.load);
+  const draft = ALL_STAGES.filter((s) => !s.open && s.load);
   for (const meta of draft) {
     const tag = `draft/${meta.id}`;
     try {
