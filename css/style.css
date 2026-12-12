@@ -543,6 +543,17 @@ textarea {
 .window-eyes .eyes { animation: eyes-blink 1.6s ease-in-out 3; }
 @keyframes eyes-blink { 0%, 30%, 60%, 100% { opacity: 1; } 15%, 45% { opacity: 0; } }
 
+/* 14회차: 핀볼 판 각 그림, 각도기, 판 돌리기(정답 뒤 집게 눈 깜빡 + 띠링!), 숨은 주문 서랍 */
+.exp-figure .angle-art, .exp-figure .launch-art, .exp-figure .straight-art { max-width: 360px; }
+.exp-figure .protractor-art { max-width: 420px; }
+.launch-art .ding, .straight-art .ding { opacity: 0; }
+.launch-art.is-hit .ding, .is-open .straight-art .ding { opacity: 1; animation: ding-pop .6s ease-out; }
+.launch-art.is-hit .claw-eyes, .is-open .straight-art .claw-eyes { animation: eyes-blink 1.2s ease-in-out 2; }
+.launch-art.is-hit .hole { stroke: #F2E27A; }
+.straight-art .claw-lift { transition: transform .9s ease-out .2s; }
+.is-open .straight-art .claw-lift { transform: translateY(-14px); }
+@keyframes ding-pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
   .flicker, .char-kkam .eyes, .scene.unlock-floor2 .floor2-dim, .scene.unlock-floor2 .stairs { animation: none; }
   .scene.unlock-floor2 .floor2-dim { opacity: 0; }
@@ -559,4 +570,6 @@ textarea {
   .is-rolled .inlet-path .t-in { animation: none; transform: translate(0, 108px); }
   .is-rolled .inlet-path .t-back1 { animation: none; transform: translate(-80px, 96px); }
   .is-rolled .inlet-path .t-back2 { animation: none; transform: translate(-62px, 86px); }
+  .launch-art.is-hit .ding, .is-open .straight-art .ding, .launch-art.is-hit .claw-eyes, .is-open .straight-art .claw-eyes { animation: none; }
+  .straight-art .claw-lift { transition: none; }
 }

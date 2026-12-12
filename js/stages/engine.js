@@ -15,6 +15,7 @@
 //            pairs(짝마다 더 높은/큰 쪽 누르기: 칸 나누기의 짝 버전, 4회차)
 //            table(자료 목록을 보고 표 빈칸을 숫자 버튼으로, 11회차)
 //            review(복습 문제 pool에서 하나: 숫자 답은 숫자 버튼, 보기가 있으면 3지선다. 6회차 중간 복습)
+//            launch(판 돌리기: 각을 숫자 버튼으로 넣고 발사, 공이 튀는 길을 보여 줌. 14회차)
 // 고르기(choice·listen)의 보기는 항상 3개. 숫자 답은 화면 숫자 버튼(0~9)으로만 입력
 // 모든 step에 hints: ['개념', '구체적으로 쪼개기'] (2단계)
 import { h, bubble, josa } from '../ui.js';
@@ -542,11 +543,14 @@ const KINDS = {
   },
 
   // 빈칸 숫자: 식 속 □에 들어갈 수 (많다/모자라다만 알려 줌)
+  // s.near + s.msgs.far: 정답과 s.near보다 크게 차이 나면 방향 대신 far 문구 (14회차 각도기 반대쪽 눈금)
+  // s.artOk: 정답 뒤 그림에 붙일 class (14회차 숨은 주문 서랍)
   fill(ctx) {
     const { r, s, body, actions, hintBtn, say, attempt, correct, wrong } = ctx;
     const pad = numberPad([{ label: '□' }]);
+    const fig = s.art ? h('div', { class: 'exp-figure', html: s.art }) : '';
     body.append(
-      s.art ? h('div', { class: 'exp-figure', html: s.art }) : '',
+      fig,
       h('p', { class: 'ask' }, s.ask),
       h('p', { class: 'div-eq', 'aria-label': s.eqLabel || s.eq }, s.eq),
       pad.el);
@@ -556,9 +560,94 @@ const KINDS = {
         const v = pad.get();
         if (v == null) { say(r.who, VOICE[r.who].typeFirst); return; }
         attempt();
-        if (v === s.answer) { correct(s.okText); return; }
+        if (v === s.answer) {
+          if (s.artOk && fig) fig.classList.add(s.artOk);
+          correct(s.okText);
+          return;
+        }
+        if (s.near != null && s.msgs.far && Math.abs(v - s.answer) > s.near) { wrong(s.msgs.far); return; }
         wrong(v > s.answer ? s.msgs.big : s.msgs.small);
       },
     }, '확인'));
+  },
+
+  // 판 돌리기 (14회차): 판과 '공이 올라오는 길' 사이의 각을 숫자 버튼으로 넣고 [발사]
+  // → 판이 그 각으로 돌고, 공이 아래에서 똑바로 올라와 판에 맞은 뒤 들어온 각과 같은 각으로 튀어 나감
+  // s.answer: 구멍에 들어가는 각(1~89), s.gap: 꺾인 뒤 길과 처음 길 사이의 각(그림에 표시, = 180 − 2 × answer)
+  // s.msgs: { up(공이 구멍보다 위로 = 각이 작음), down(아래로 = 각이 큼), range(0 이하·90 이상) }
+  launch(ctx) {
+    const { r, s, body, actions, hintBtn, say, attempt, correct, wrong } = ctx;
+    const P = [210, 100]; const S = [210, 212]; const L = 116; const B = 40;
+    const dir = (deg) => { const a = (deg * Math.PI) / 180; return [-Math.sin(a), -Math.cos(a)]; }; // 위쪽에서 왼쪽으로 deg만큼
+    const at = (d, len) => [P[0] + d[0] * len, P[1] + d[1] * len];
+    const hole = at(dir(2 * s.answer), L);
+    // 꺾인 길과 처음 길(아래쪽) 사이 각 표시
+    const arcR = 30;
+    const a0 = [P[0], P[1] + arcR];
+    const a1 = at(dir(2 * s.answer), arcR);
+    const mid = dir(90 + s.answer); // 아래쪽과 구멍 쪽의 가운데 방향
+    const lab = at(mid, arcR + 18);
+    const svg = `<svg viewBox="0 0 320 232" class="exp-art launch-art" role="img" aria-label="핀볼 판 그림: 공은 아래에서 똑바로 올라와 판에 맞음. 구멍 쪽으로 꺾인 길과 처음 길 사이의 각은 ${s.gap}도">
+  <rect x="2" y="2" width="316" height="228" rx="14" fill="#1C2747" stroke="#C9A574" stroke-width="3"/>
+  <path d="M${S[0]} ${S[1] - 10}V${P[1]}" stroke="#8ED8C9" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M${P[0]} ${P[1]}L${hole[0].toFixed(1)} ${hole[1].toFixed(1)}" stroke="#F2A93B" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/>
+  <path d="M${a0[0]} ${a0[1]}A${arcR} ${arcR} 0 0 1 ${a1[0].toFixed(1)} ${a1[1].toFixed(1)}" fill="none" stroke="#F2A93B" stroke-width="2"/>
+  <text x="${lab[0].toFixed(1)}" y="${(lab[1] + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#F2A93B">${s.gap}°</text>
+  <circle class="hole" cx="${hole[0].toFixed(1)}" cy="${hole[1].toFixed(1)}" r="11" fill="#0B1022" stroke="#C9A24A" stroke-width="3"/>
+  <line class="board" x1="${P[0]}" y1="${P[1] - B}" x2="${P[0]}" y2="${P[1] + B}" stroke="#C9A574" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="${P[0]}" cy="${P[1]}" r="3.5" fill="#7A5A2E"/>
+  <rect x="${S[0] - 7}" y="${S[1] + 2}" width="14" height="14" rx="3" fill="#7E8796" stroke="#3A3A44" stroke-width="1.5"/>
+  <g class="claw" transform="translate(252 192)">
+    <path d="M0 -26V-12" stroke="#9AA3B2" stroke-width="2"/>
+    <rect x="-10" y="-14" width="20" height="14" rx="5" fill="#C9CFD8" stroke="#5A6272" stroke-width="1.5"/>
+    <g class="claw-eyes"><circle cx="-4" cy="-7" r="2.6" fill="#F2A93B"/><circle cx="4" cy="-7" r="2.6" fill="#F2A93B"/></g>
+    <path d="M-8 0q-6 8 0 14M0 0v14M8 0q6 8 0 14" fill="none" stroke="#9AA3B2" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text class="ding" x="252" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="#E5658F">띠링!</text>
+  <circle class="ball" cx="${S[0]}" cy="${S[1] - 6}" r="7" fill="#E4E8EE" stroke="#6E7685" stroke-width="2"/>
+</svg>`;
+    const fig = h('div', { class: 'exp-figure launch-figure', html: svg });
+    const art = fig.firstChild;
+    const board = art.querySelector('.board');
+    const ball = art.querySelector('.ball');
+    let shown = 15; // 처음 판 기울기(그림용)
+    const setBoard = (deg) => board.setAttribute('transform', `rotate(${-deg} ${P[0]} ${P[1]})`);
+    const setBall = ([x, y], o = 1) => { ball.setAttribute('cx', x.toFixed(1)); ball.setAttribute('cy', y.toFixed(1)); ball.setAttribute('opacity', String(o)); };
+    setBoard(shown);
+    const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const tween = (ms, fn) => new Promise((done) => {
+      if (still()) { fn(1); done(); return; }
+      const t0 = performance.now();
+      const tick = (t) => { const k = Math.min(1, (t - t0) / ms); fn(k); if (k < 1) requestAnimationFrame(tick); else done(); };
+      requestAnimationFrame(tick);
+    });
+    const pad = keypad('°');
+    body.append(fig, h('p', { class: 'ask' }, s.ask), pad.el);
+    const fire = h('button', {
+      class: 'btn primary',
+      onclick: async () => {
+        const v = pad.get();
+        if (v == null) { say(r.who, VOICE[r.who].typeFirst); return; }
+        if (v <= 0 || v >= 90) { say(r.who, s.msgs.range); return; }
+        attempt();
+        fire.disabled = true;
+        art.classList.remove('is-hit');
+        const from = shown;
+        await tween(350, (k) => setBoard(from + (v - from) * k));
+        shown = v;
+        await tween(450, (k) => setBall([S[0], S[1] - 6 + (P[1] - S[1] + 6) * k]));
+        const end = at(dir(2 * v), v === s.answer ? L : 150);
+        await tween(650, (k) => setBall([P[0] + (end[0] - P[0]) * k, P[1] + (end[1] - P[1]) * k], v === s.answer ? 1 - 0.6 * k : 1 - 0.7 * k));
+        if (v === s.answer) {
+          art.classList.add('is-hit');
+          correct(s.okText);
+          return;
+        }
+        setBall([S[0], S[1] - 6]);
+        fire.disabled = false;
+        wrong(v < s.answer ? s.msgs.up : s.msgs.down);
+      },
+    }, '발사');
+    actions.replaceChildren(hintBtn, fire);
   },
 };

@@ -1,0 +1,21 @@
+-- =========================================================
+-- 10_s2_w02.sql — 09_season2.sql 실행 후 한 번 실행 (Supabase → SQL Editor → 붙여 넣고 Run)
+-- 목적: 14회차(s2-w02 '핀볼 판의 기울기') 기본 공개일 2026-12-14(한국 시간 0시)를 서버 일정에 더함
+--   js/stages/index.js의 opensAt과 같게 유지. 회차 ID 확인(stage_id_ok)은 09에서 이미 s2-w01~12를 받음.
+-- 암호는 이 파일에 적지 않음(저장소가 공개). 대표님이 대시보드 "회차 설정"의 14회 암호 칸에 넣고 "암호 ✓ 게임과 같음"을 확인.
+-- =========================================================
+
+create or replace function public.stage_default_open(p_stage text) returns date
+language sql immutable as $$
+  select case p_stage
+    when 's1-w03' then date '2026-10-12' when 's1-w04' then date '2026-10-15'
+    when 's1-w05' then date '2026-10-19' when 's1-w06' then date '2026-10-22'
+    when 's1-w07' then date '2026-10-26' when 's1-w08' then date '2026-10-29'
+    when 's1-w09' then date '2026-11-02' when 's1-w10' then date '2026-11-05'
+    when 's1-w11' then date '2026-11-09' when 's1-w12' then date '2026-11-12'
+    when 's2-w01' then date '2026-12-10' when 's2-w02' then date '2026-12-14'
+  end;
+$$;
+
+-- 확인: 2026-12-14가 나와야 함
+select public.stage_default_open('s2-w02') as s2_w02_opens;
