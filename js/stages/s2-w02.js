@@ -147,7 +147,7 @@ const R3_STEP = (gap, answer, where) => ({
   kind: 'launch',
   gap,
   answer,
-  ask: `${where} 판과 '공이 올라오는 길' 사이의 각을 몇 도로 맞출까?`,
+  ask: `${where} ? 표시한 각(판과 '공이 올라오는 길' 사이)을 몇 도로 맞출까?`,
   msgs: R3_MSGS,
   okText: `${answer}도, 공이 구멍으로 쏙 들어갔습니다만.`,
   hints: R3_HINTS,

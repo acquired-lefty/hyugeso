@@ -587,7 +587,7 @@ const KINDS = {
     const a1 = at(dir(2 * s.answer), arcR);
     const mid = dir(90 + s.answer); // 아래쪽과 구멍 쪽의 가운데 방향
     const lab = at(mid, arcR + 18);
-    const svg = `<svg viewBox="0 0 320 232" class="exp-art launch-art" role="img" aria-label="핀볼 판 그림: 공은 아래에서 똑바로 올라와 판에 맞음. 구멍 쪽으로 꺾인 길과 처음 길 사이의 각은 ${s.gap}도">
+    const svg = `<svg viewBox="0 0 320 232" class="exp-art launch-art" role="img" aria-label="핀볼 판 그림: 공은 아래에서 똑바로 올라와 판에 맞음. 구멍 쪽으로 꺾인 길과 처음 길 사이의 각은 ${s.gap}도. 판 아래쪽과 공이 올라오는 길 사이의 각에 물음표">
   <rect x="2" y="2" width="316" height="228" rx="14" fill="#1C2747" stroke="#C9A574" stroke-width="3"/>
   <path d="M${S[0]} ${S[1] - 10}V${P[1]}" stroke="#8ED8C9" stroke-width="2" stroke-dasharray="5 5"/>
   <path d="M${P[0]} ${P[1]}L${hole[0].toFixed(1)} ${hole[1].toFixed(1)}" stroke="#F2A93B" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/>
@@ -595,6 +595,8 @@ const KINDS = {
   <text x="${lab[0].toFixed(1)}" y="${(lab[1] + 5).toFixed(1)}" text-anchor="middle" font-size="15" font-weight="700" fill="#F2A93B">${s.gap}°</text>
   <circle class="hole" cx="${hole[0].toFixed(1)}" cy="${hole[1].toFixed(1)}" r="11" fill="#0B1022" stroke="#C9A24A" stroke-width="3"/>
   <line class="board" x1="${P[0]}" y1="${P[1] - B}" x2="${P[0]}" y2="${P[1] + B}" stroke="#C9A574" stroke-width="8" stroke-linecap="round"/>
+  <path class="ask-arc" fill="#8ED8C9" fill-opacity=".35" stroke="#8ED8C9" stroke-width="3"/>
+  <text class="ask-lab" text-anchor="middle" font-size="16" font-weight="700" fill="#8ED8C9">?</text>
   <circle cx="${P[0]}" cy="${P[1]}" r="3.5" fill="#7A5A2E"/>
   <rect x="${S[0] - 7}" y="${S[1] + 2}" width="14" height="14" rx="3" fill="#7E8796" stroke="#3A3A44" stroke-width="1.5"/>
   <g class="claw" transform="translate(252 192)">
@@ -603,15 +605,25 @@ const KINDS = {
     <g class="claw-eyes"><circle cx="-4" cy="-7" r="2.6" fill="#F2A93B"/><circle cx="4" cy="-7" r="2.6" fill="#F2A93B"/></g>
     <path d="M-8 0q-6 8 0 14M0 0v14M8 0q6 8 0 14" fill="none" stroke="#9AA3B2" stroke-width="2.5" stroke-linecap="round"/>
   </g>
-  <text class="ding" x="252" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="#E5658F">띠링!</text>
+  <text class="ding" x="276" y="134" text-anchor="middle" font-size="16" font-weight="700" fill="#E5658F">띠링!</text>
   <circle class="ball" cx="${S[0]}" cy="${S[1] - 6}" r="7" fill="#E4E8EE" stroke="#6E7685" stroke-width="2"/>
 </svg>`;
     const fig = h('div', { class: 'exp-figure launch-figure', html: svg });
     const art = fig.firstChild;
     const board = art.querySelector('.board');
     const ball = art.querySelector('.ball');
-    let shown = 15; // 처음 판 기울기(그림용)
-    const setBoard = (deg) => board.setAttribute('transform', `rotate(${-deg} ${P[0]} ${P[1]})`);
+    let shown = 20; // 처음 판 기울기(그림용, 세 문제 모두 같음 — 답의 실마리가 되지 않게)
+    // 판 아래쪽 끝과 '공이 올라오는 길'(아래쪽) 사이 각: 아이가 넣는 각. 판이 돌면 같이 움직임
+    const askArc = art.querySelector('.ask-arc');
+    const askLab = art.querySelector('.ask-lab');
+    const AR = 46;
+    const setBoard = (deg) => {
+      board.setAttribute('transform', `rotate(${-deg} ${P[0]} ${P[1]})`);
+      const [x1, y1] = at(dir(180), AR); const [x2, y2] = at(dir(180 + deg), AR);
+      askArc.setAttribute('d', `M${P[0]} ${P[1]}L${x1.toFixed(1)} ${y1.toFixed(1)}A${AR} ${AR} 0 0 0 ${x2.toFixed(1)} ${y2.toFixed(1)}Z`);
+      const [lx, ly] = at(dir(180 + deg / 2), AR + 16);
+      askLab.setAttribute('x', (lx + 8).toFixed(1)); askLab.setAttribute('y', (ly + 5).toFixed(1));
+    };
     const setBall = ([x, y], o = 1) => { ball.setAttribute('cx', x.toFixed(1)); ball.setAttribute('cy', y.toFixed(1)); ball.setAttribute('opacity', String(o)); };
     setBoard(shown);
     const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -635,6 +647,7 @@ const KINDS = {
         const from = shown;
         await tween(350, (k) => setBoard(from + (v - from) * k));
         shown = v;
+        askLab.textContent = `${v}°`;
         await tween(450, (k) => setBall([S[0], S[1] - 6 + (P[1] - S[1] + 6) * k]));
         const end = at(dir(2 * v), v === s.answer ? L : 150);
         await tween(650, (k) => setBall([P[0] + (end[0] - P[0]) * k, P[1] + (end[1] - P[1]) * k], v === s.answer ? 1 - 0.6 * k : 1 - 0.7 * k));
