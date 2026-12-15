@@ -8,7 +8,7 @@
 - claude.ai 채팅: 영상 기획, 대본, Google Flow 프롬프트, 나레이션 (게임 코드는 다루지 않음)
 - 영상 속 단서(암호)는 채팅에서 대본과 함께 정해진다. 새 회차 작업 전 대표님께 그 회차 암호를 받는다.
   - 회차 파일에는 암호 대신 지문 `clue.hash`(띄어쓰기 빼고 소문자로 바꾼 뒤 SHA-256)만 넣고, 실제 암호는 `tests/clue-answers.json`에 적는다(자동 검사가 둘이 맞는지 확인).
-  - 서버 확인용 암호는 `clue_keys` 표(07 SQL). 새 회차는 대표님이 대시보드 "회차 설정" 암호 칸에 넣고 "✓ 게임과 같음"을 확인하도록 안내한다.
+  - 서버 확인용 암호는 `clue_keys` 표(07 SQL). 새 회차는 Claude Code가 Supabase 연결 도구로 `clue_keys`에 직접 넣고 게임 지문과 같은지 확인한다(12/16 대표님 지시. 대시보드 "회차 설정" 암호 칸은 대표님이 고칠 때 씀).
   - `_config.yml`이 CLAUDE.md·README·docs·tests·supabase를 사이트에서 뺀다(저장소는 공개라 GitHub에서는 보임).
 - 채팅 ↔ 이 저장소는 `docs/episode-template.md` 양식으로 주고받는다. 받은 구성문은 만들기 전에 과학·수학 정확성과 게임 규칙을 먼저 검증하고, 고칠 점을 대표님께 알린다.
 
@@ -19,12 +19,12 @@
 - 경험치는 서버에서만 계산한다 (`supabase/05_server_xp.sql`). 공개 날짜 전 기록과 틀린 암호도 서버가 막는다 (`supabase/07_server_checks.sql`, 기본 일정은 `stage_default_open`에도 있으니 `opensAt`을 바꾸면 새 SQL로 함께 바꾼다). 아이 계정은 표를 읽기만 하고, 기록은 `complete_stage` · `collect_clue` · `answer_review` 함수로만 남긴다. 체험 모드는 `store.js`의 `demoGrant`가 같은 규칙으로 계산한다.
 - 로그인 화면 "로그인 상태 유지"(기본 켬): 켜면 로그인·아이디를 localStorage에 기억, 끄면 sessionStorage라 창을 닫으면 로그아웃 (`store.js`의 `authStorage`).
 - Supabase 무료 플랜은 7일 무활동 시 일시정지 → `.github/workflows/keepalive.yml`이 3일마다 `keepalive` 표(`supabase/08_keepalive.sql`, 게임과 분리·anon 접근 불가)의 `pinged_at`을 upsert. 키는 GitHub Secrets `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`에만 둔다(코드·커밋 금지).
-- DB 변경은 `supabase/0N_*.sql` 새 파일로 추가하고, 대표님이 SQL Editor에서 실행하도록 안내한다. 기존 파일은 고치지 않는다.
+- DB 변경은 `supabase/0N_*.sql` 새 파일로 추가한다. 기존 파일은 고치지 않는다. 머지 뒤 Claude Code가 Supabase 연결 도구(프로젝트 hyugeso)로 그 파일을 실행하고 결과를 확인한다(12/16 대표님 지시). 새 회차는 같은 때 회차 암호(`clue_keys`)와 영상 주소(`stage_settings.video_url`, 영상이 올라가 있으면)도 넣는다. 연결 도구가 안 되면 대표님께 SQL Editor 실행을 안내한다.
 
 ## 작업 흐름 (대표님 지시, 매번 따로 묻지 않음)
 - 변경은 작업 브랜치에 올린 뒤 **풀 리퀘스트 생성 → CI 통과 확인 → 머지 → GitHub Pages 배포 성공 확인**까지 한 번에 진행하고 결과만 보고한다.
 - CI(`.github/workflows/check.yml`)나 배포가 실패하면 머지하지 않고(또는 바로 고쳐서) 원인과 조치를 보고한다.
-- 머지 전에 대표님이 해야 하는 일(SQL 실행, Supabase 설정 등)이 있으면, 머지 직후 순서를 분명히 알린다. 실행 순서가 중요해 머지를 미뤄야 하는 경우만 먼저 묻는다.
+- 머지 전에 대표님이 해야 하는 일(연결 도구로 못 하는 Supabase 설정 등)이 있으면, 머지 직후 순서를 분명히 알린다. 실행 순서가 중요해 머지를 미뤄야 하는 경우만 먼저 묻는다.
 
 ## 파일 구조
 ```
