@@ -31,7 +31,7 @@ const s2 = (n, title, subject, extra = {}) => ({ id: `s2-w${String(n).padStart(2
 export const SEASON2 = [
   s2(1, '오락실 투입구의 비밀', '과학: 자석의 성질', { opensAt: '2026-12-10', open: true, load: () => import('./s2-w01.js') }),
   s2(2, '핀볼 판의 기울기', '수학: 각도', { opensAt: '2026-12-14', open: true, load: () => import('./s2-w02.js') }),
-  s2(3, '게임기 버튼의 영어', '영어: 쉬운 낱말'),
+  s2(3, '게임기 버튼의 영어', '영어: 쉬운 낱말', { opensAt: '2026-12-17', open: true, load: () => import('./s2-w03.js') }),
   s2(4, '점으로 그린 그림', '미술: 점과 칸'),
   s2(5, '발판 게임과 박자', '체육: 리듬 표현'),
   s2(6, '중간 미션: 점수의 규칙', '수학: 규칙 찾기'),
