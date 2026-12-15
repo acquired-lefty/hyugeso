@@ -181,7 +181,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-14T09:00:00+09:00')); // 모든 회차 공개 이후 (14회차 2026-12-14)
+  await p.clock.setFixedTime(new Date('2026-12-17T09:00:00+09:00')); // 모든 회차 공개 이후 (15회차 2026-12-17)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();

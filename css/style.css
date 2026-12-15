@@ -534,6 +534,14 @@ textarea {
 .is-rolled .inlet-path .t-in { animation: roll-in 1.2s ease-in forwards; }
 .is-rolled .inlet-path .t-back1 { animation: roll-back 1.4s ease-in .5s forwards; }
 .is-rolled .inlet-path .t-back2 { animation: roll-back2 1.4s ease-in 1s forwards; }
+/* 15회차: 블록 게임기 화면(정답 뒤 블록이 빈칸으로), 넷째 버튼 이름 */
+.screen-art .blk-now, .screen-art .blk-done { transition: opacity .5s ease; }
+.screen-art .blk-done { opacity: 0; }
+.is-filled .screen-art .blk-now { opacity: 0; }
+.is-filled .screen-art .blk-done { opacity: 1; }
+.four-buttons .btn-new { opacity: 0; }
+.is-labeled .four-buttons .btn-q { opacity: 0; }
+.is-labeled .four-buttons .btn-new { opacity: 1; }
 @keyframes roll-in { to { transform: translate(0, 108px); } }
 @keyframes roll-back { 40% { transform: translate(0, 44px); } to { transform: translate(-80px, 96px); } }
 @keyframes roll-back2 { 40% { transform: translate(0, 44px); } to { transform: translate(-62px, 86px); } }
@@ -570,6 +578,7 @@ textarea {
   .is-rolled .inlet-path .t-in { animation: none; transform: translate(0, 108px); }
   .is-rolled .inlet-path .t-back1 { animation: none; transform: translate(-80px, 96px); }
   .is-rolled .inlet-path .t-back2 { animation: none; transform: translate(-62px, 86px); }
+  .screen-art .blk-now, .screen-art .blk-done { transition: none; }
   .launch-art.is-hit .ding, .is-open .straight-art .ding, .launch-art.is-hit .claw-eyes, .is-open .straight-art .claw-eyes { animation: none; }
   .straight-art .claw-lift { transition: none; }
 }
