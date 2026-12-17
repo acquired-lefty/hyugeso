@@ -135,7 +135,7 @@ const ROUNDS = [
       kind: 'choice',
       art: TALK_ART,
       ask: '집게가 버튼을 누르지 않을 칭찬 말은?',
-      choices: ['Right!', 'Good!', 'Left!'],
+      choices: ['RIGHT!', 'GOOD!', 'LEFT!'],
       answer: 1,
       wrongMsg: '그 낱말은 버튼 이름이기도 한 거지. 버튼에 없는 낱말을 찾아 보는 거지.',
       explain: '칭찬은 버튼 이름이 아닌 말로. 푸흡.',
@@ -185,8 +185,8 @@ const REVIEW = [
     hints: ['시작의 반대는 멈춤.', 'S로 시작하는 낱말.'] },
   { q: '소문자 right를 대문자로 쓰면?', choices: ['RIGHT', 'LEFT', 'Right'], answer: 0,
     hints: ['대문자는 모든 글자를 크게.', '글자 다섯 개가 모두 큰 글자인 것.'] },
-  { q: "'왼쪽으로 가세요'라는 말을 영어로?", choices: ['Go left.', 'Go up.', 'Stop.'], answer: 0,
-    hints: ['Go 뒤에 방향 낱말을 붙여.', '왼쪽은 LEFT.'] },
+  { q: "'왼쪽으로 가세요'라는 말을 영어로?", choices: ['GO LEFT.', 'GO UP.', 'STOP.'], answer: 0,
+    hints: ['GO 뒤에 방향 낱말을 붙여.', '왼쪽은 LEFT.'] },
 ];
 
 export default {
