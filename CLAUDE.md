@@ -50,7 +50,7 @@ js/stages/animals.js  단순한 동물 그림 SVG (8회차 칸 나누기)
 js/stages/locks.js    단서로 여는 자물쇠 12칸 화면 (예전 12회차 설계, 지금은 쓰지 않음. 12회차는 engine의 숫자 바퀴 `wheels`)
 js/sound.js           효과음 재생 (버튼을 눌러야 재생)
 assets/sounds/        효과음 파일 + SOURCES.md (출처·이용 조건 기록)
-assets/chars/         캐릭터 그림(kkam·tipo·ddal.webp, Flow 등록 캐릭터 기준 이미지에서 배경만 지움, 12/17)
+assets/chars/         캐릭터 표정 그림 `{kkam|tipo|ddal}-{calm|serious|happy}.webp` (Flow 표정 시트에서 배경만 지움, 12/17. 규리사는 시트가 상반신)
 tests/e2e.mjs         체험 모드로 공개된 모든 회차를 끝까지 실행하는 자동 검사 (CI)
 supabase/             DB 설정 SQL
 docs/episode-template.md  회차 구성 양식 (채팅에서 채워 오는 형식, 채팅용 게임 규칙 요약 포함)
@@ -140,7 +140,7 @@ export default {
 | 자판남 (남성) | 파란 자판기, 민트 화면에 무표정 얼굴 | "~입니다만." | "딸깍, 딸깍." | 수학, 경제 |
 - 코드 내부 ID: 규리사=`kkam`, 티포=`tipo`, 자판남=`ddal` (이름 변경 후에도 ID는 그대로 유지)
 - 시크함: 평소 무심 → 결정적 순간 진지. 칭찬은 짧게.
-- 모습은 Flow 등록 캐릭터(영상)와 같게(12/17 대표님 결정 ③ 섞기): 큰 자리(들어가기·결과·단서 입력·복습 시작·로그인)는 `bubble(who, text, { big: true })` → `assets/chars/*.webp` 그림, 나머지 말풍선·허브 장면·회차 그림 속 캐릭터는 `js/characters.js`의 SVG(Flow 모습을 단순화: 규리사 주황 두건·앞치마, 티포 모자 뚜껑·크림 앞치마, 자판남 상품 창·다리). 회차 그림에 캐릭터를 넣을 때는 직접 그리지 말고 `charNested`를 쓴다.
+- 모습은 Flow 등록 캐릭터(영상)와 같게(12/17 대표님 결정 ③ 섞기): 큰 자리(들어가기·결과·단서 입력·복습 시작·로그인)는 `bubble(who, text, { big: true, mood })` → `assets/chars/*-{mood}.webp` 그림(표정: calm 평소 기본 / serious 진지 = 암호 틀림·오류 / happy 웃음 = 첫 클리어·새 단서), 나머지 말풍선·허브 장면·회차 그림 속 캐릭터는 `js/characters.js`의 SVG(Flow 모습을 단순화: 규리사 주황 두건·앞치마, 티포 모자 뚜껑·크림 앞치마, 자판남 상품 창·다리). 회차 그림에 캐릭터를 넣을 때는 직접 그리지 말고 `charNested`를 쓴다.
 - 진행 캐릭터 교대: 게임 규칙 5번. 화면 공통 대사는 `js/characters.js`의 `LINES`. 부엌 주문판 대사도 지금 열린 최근 회차의 진행 캐릭터가 말한다(허브 장면은 매점 주인 규리사). 티포의 영어 한 단어는 Okay, Perfect, Stop, not bad 등.
 
 ## 시즌1 "부엌문 편" (초3 2학기 진도와 맞춤)

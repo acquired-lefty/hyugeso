@@ -105,9 +105,10 @@ export const LINES = {
   },
 };
 
-// 큰 화면용 그림 (Flow 기준 이미지에서 배경만 지움)
-export const charImg = (key) =>
-  `<img class="char-img char-${key}" src="assets/chars/${key}.webp" alt="" width="180" height="180" decoding="async">`;
+// 큰 화면용 그림 (Flow 표정 시트에서 배경만 지움). 표정: calm 평소 / serious 진지 / happy 웃음
+export const MOODS = ['calm', 'serious', 'happy'];
+export const charImg = (key, mood = 'calm') =>
+  `<img class="char-img char-${key}" src="assets/chars/${key}-${MOODS.includes(mood) ? mood : 'calm'}.webp" alt="" width="180" height="180" decoding="async">`;
 
 export const charSvg = (key, cls = '') =>
   `<svg viewBox="0 0 80 100" class="char char-${key} ${cls}" aria-hidden="true">${INNER[key]}</svg>`;

@@ -17,9 +17,10 @@ export function h(tag, props = {}, ...kids) {
 }
 
 // big: 들어가기·결과·단서·복습·로그인처럼 캐릭터를 크게 보여 줄 곳 (Flow 캐릭터 그림)
-export function bubble(who, text, { big = false } = {}) {
+// mood: big일 때 표정 (calm 평소 / serious 진지 / happy 웃음)
+export function bubble(who, text, { big = false, mood = 'calm' } = {}) {
   return h('div', { class: `bubble bubble-${who}${big ? ' bubble-big' : ''}` },
-    h('div', { class: 'bubble-face', html: big ? charImg(who) : charSvg(who) }),
+    h('div', { class: 'bubble-face', html: big ? charImg(who, mood) : charSvg(who) }),
     h('div', { class: 'bubble-body' },
       h('span', { class: 'bubble-name' }, CHAR_NAME[who]),
       h('p', {}, text)));
