@@ -58,6 +58,9 @@ a.link, button.link { display: inline-flex; align-items: center; min-height: 44p
 .bubble { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; }
 .bubble-face { flex: 0 0 52px; }
 .bubble-face .char { width: 52px; height: 65px; display: block; }
+.bubble-big { align-items: center; }
+.bubble-big .bubble-face { flex-basis: 92px; }
+.bubble-face .char-img { width: 92px; height: auto; display: block; }
 .bubble-body {
   position: relative; flex: 1; background: var(--paper); color: var(--ink);
   border-radius: 4px 16px 16px 16px; padding: 10px 14px;
@@ -457,6 +460,8 @@ textarea {
   .clue-grid { grid-template-columns: repeat(3, 1fr); }
   .bubble-face { flex-basis: 64px; }
   .bubble-face .char { width: 64px; height: 80px; }
+  .bubble-big .bubble-face { flex-basis: 120px; }
+  .bubble-face .char-img { width: 120px; }
   .box { min-height: 120px; }
   #app.admin { max-width: 960px; }
   .admin-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
