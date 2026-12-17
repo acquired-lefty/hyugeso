@@ -509,21 +509,21 @@ async function renderClue(stageMeta, afterResult) {
     class: 'clue-form',
     onsubmit: async (e) => {
       e.preventDefault();
-      const wrong = () => note.replaceChildren(bubble(who, L.clueWrong));
+      const wrong = () => note.replaceChildren(bubble(who, L.clueWrong, { big: true, mood: 'serious' }));
       const typed = normalize(input.value);
       if (!typed || await clueHash(typed) !== mod.clue.hash) { wrong(); return; }
       submitBtn.disabled = true;
       let res;
       try { res = await store.collectClue(profile, mod.clue.id, typed); } catch (err) {
-        note.replaceChildren(bubble(who, err.message)); submitBtn.disabled = false; return;
+        note.replaceChildren(bubble(who, err.message, { big: true, mood: 'serious' })); submitBtn.disabled = false; return;
       }
       if (!res.ok) { wrong(); submitBtn.disabled = false; return; }
       profile = res.profile;
       if (res.isNew) {
-        note.replaceChildren(bubble(who, L.clueGot(res.gained)));
+        note.replaceChildren(bubble(who, L.clueGot(res.gained), { big: true, mood: 'happy' }));
         const fresh = statusBar(); bar.replaceWith(fresh); bar = fresh;
       } else {
-        note.replaceChildren(bubble(who, L.clueHave));
+        note.replaceChildren(bubble(who, L.clueHave, { big: true }));
       }
       // 문 지도 칸을 채우는 단서면 몇 칸째인지 알림 (12회차부터)
       if (DOOR_MAP.pieces.includes(mod.clue.id)) {
@@ -797,7 +797,7 @@ async function completeStage(meta, mod, result) {
     statusBar(),
     h('section', { class: 'panel result' },
       h('h2', {}, '주문 완료!'),
-      firstClear && lines.clear ? bubble(who, lines.clear, { big: true }) : '',
+      firstClear && lines.clear ? bubble(who, lines.clear, { big: true, mood: 'happy' }) : '',
       unlockFloor2 ? h('div', { class: 'unlock-banner', role: 'status' },
         h('strong', {}, '휴게소 위층에 불이 켜졌어요!'),
         h('span', { class: 'small' }, '휴게소로 돌아가면 위층 창문과 계단이 보여요. 복습실과 단서 전시실이 있어요.')) : '',
