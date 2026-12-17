@@ -8,6 +8,7 @@
 // 사실 확인: right에는 '오른쪽'과 '맞는, 옳은' 두 뜻이 있음 (Merriam-Webster https://www.merriam-webster.com/dictionary/right).
 //   반대말 짝 START·STOP, LEFT·RIGHT, UP·DOWN. 게임 화면은 가로 7칸, 한 번 누르면 한 칸 움직임(영상 설정).
 import { mountStage } from './engine.js';
+import { charNested } from '../characters.js';
 import { arcadeDoorSvg } from './arcade.js';
 
 const CELL = 24;
@@ -63,12 +64,7 @@ const TALK_ART = `<svg viewBox="0 0 320 190" class="exp-art" role="img" aria-lab
   <rect x="192" y="80" width="56" height="58" rx="6" fill="#8ED8C9" stroke="#3E8F80" stroke-width="2"/>
   <rect x="200" y="86" width="40" height="28" fill="#1C2747"/>
   <circle cx="206" cy="126" r="4" fill="#F3E6C8"/><circle cx="220" cy="126" r="4" fill="#F3E6C8"/><circle cx="234" cy="126" r="4" fill="#F2A93B"/>
-  <g transform="translate(36 112)">
-    <ellipse cx="34" cy="44" rx="32" ry="30" fill="#8ED8C9" stroke="#3E8F80" stroke-width="3"/>
-    <path d="M64 38l20-10v8l-16 12z" fill="#8ED8C9" stroke="#3E8F80" stroke-width="3" stroke-linejoin="round"/>
-    <rect x="18" y="8" width="32" height="12" rx="4" fill="#1A1F33"/><rect x="28" y="0" width="12" height="10" rx="3" fill="#1A1F33"/>
-    <circle cx="26" cy="42" r="3" fill="#1A1F33"/><circle cx="42" cy="42" r="3" fill="#1A1F33"/>
-  </g>
+  ${charNested('tipo', 22, 84, 84)}
   <path d="M92 104c-6-30 16-50 46-50h12c26 0 40 16 40 34s-14 34-40 34h-30l-22 12 6-14c-6-4-10-10-12-16z" fill="#FBF6EC" stroke="#1A1F33" stroke-width="2"/>
   <text x="140" y="100" text-anchor="middle" font-size="30" font-weight="800" fill="#1A1F33">?</text>
 </svg>`;

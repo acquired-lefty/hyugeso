@@ -53,7 +53,7 @@ function renderLogin(message) {
 
   root.replaceChildren(h('section', { class: 'panel login-panel' },
     h('h1', { class: 'title' }, '어딘가 수상한 휴게소'),
-    bubble('kkam', '…손님? 이름표부터 보여 주는 거지.'),
+    bubble('kkam', '…손님? 이름표부터 보여 주는 거지.', { big: true }),
     form,
     h('p', { class: 'signup-link' }, '처음 왔나요? ', h('button', { class: 'link', type: 'button', onclick: () => renderSignup() }, '가입 신청하기')),
     store.isDemo ? h('p', { class: 'demo-note' }, '체험 모드: 기록이 이 기기에만 저장돼요.') : null));
@@ -501,7 +501,7 @@ async function renderClue(stageMeta, afterResult) {
   const backLabel = afterResult ? '휴게소로' : homeOf(stageMeta).label;
   const goBack = () => guard(afterResult ? renderHub : homeOf(stageMeta).go);
   const input = h('input', { id: 'clue', autocomplete: 'off' });
-  const note = h('div', { class: 'talk' }, bubble(who, already ? L.clueAlready : mod.clue.ask));
+  const note = h('div', { class: 'talk' }, bubble(who, already ? L.clueAlready : mod.clue.ask, { big: true }));
   const submitBtn = h('button', { class: 'btn primary', type: 'submit' }, '확인');
   let bar = statusBar();
 
@@ -591,7 +591,7 @@ async function renderReview(review) {
   let hintStep = 0;
   let practice = false;
 
-  const talk = h('div', { class: 'talk' }, bubble(who, L.reviewIntro(meta.week)));
+  const talk = h('div', { class: 'talk' }, bubble(who, L.reviewIntro(meta.week), { big: true }));
   const say = (text) => talk.replaceChildren(bubble(who, text));
   const hintBtn = h('button', { class: 'btn ghost', type: 'button', disabled: true, onclick: showHint }, '힌트 보기');
   const actions = h('div', { class: 'actions' });
@@ -797,7 +797,7 @@ async function completeStage(meta, mod, result) {
     statusBar(),
     h('section', { class: 'panel result' },
       h('h2', {}, '주문 완료!'),
-      firstClear && lines.clear ? bubble(who, lines.clear) : '',
+      firstClear && lines.clear ? bubble(who, lines.clear, { big: true }) : '',
       unlockFloor2 ? h('div', { class: 'unlock-banner', role: 'status' },
         h('strong', {}, '휴게소 위층에 불이 켜졌어요!'),
         h('span', { class: 'small' }, '휴게소로 돌아가면 위층 창문과 계단이 보여요. 복습실과 단서 전시실이 있어요.')) : '',
@@ -807,7 +807,7 @@ async function completeStage(meta, mod, result) {
       firstClear
         ? h('ul', { class: 'xp-list' }, ...res.rows.map((r) =>
           h('li', {}, h('span', {}, XP_LABEL[r.source]), h('strong', {}, `+${r.amount}`))))
-        : bubble(who, lines.retry),
+        : bubble(who, lines.retry, { big: true }),
       teamHelped ? h('p', { class: 'small muted' }, '부엌 공동 목표가 한 칸 찼어요.') : null,
       board,
       bubble(who, lines.findClue),

@@ -117,7 +117,7 @@ export function mountStage(root, cfg, { finish, exit }) {
       header(cfg.episode),
       h('h2', {}, cfg.title),
       wheelLock(),
-      bubble(host, cfg.intro.line),
+      bubble(host, cfg.intro.line, { big: true }),
       // intro.art: 들어가기 장면 그림 (선택, 10회차 옥상 화단)
       cfg.intro.art ? h('div', { class: 'exp-figure intro-art', html: cfg.intro.art }) : '',
       h('div', { class: 'actions' }, h('button', { class: 'btn primary', onclick: () => round(0) }, cfg.intro.start))));
