@@ -587,3 +587,22 @@ textarea {
   .launch-art.is-hit .ding, .is-open .straight-art .ding, .launch-art.is-hit .claw-eyes, .is-open .straight-art .claw-eyes { animation: none; }
   .straight-art .claw-lift { transition: none; }
 }
+
+/* 16회차: 칸 화면 그림, 본보기 따라 칸 켜기(draw), 숨은 주문 동그라미 화면 */
+.dot-grid { display: block; width: 100%; height: auto; border-radius: 4px; }
+.pick-btn.has-art .dot-grid { max-width: 110px; }
+.exp-figure .compare-art { max-width: 360px; }
+.choice-btn .choice-art svg.circle-grid { width: 64px; height: 64px; }
+.draw-wrap { display: grid; gap: 12px; justify-items: center; margin: 6px 0; }
+.draw-model { margin: 0; text-align: center; }
+.draw-model .dot-grid { width: 120px; }
+.draw-board { display: grid; gap: 3px; width: 100%; max-width: 340px; padding: 6px; background: #1C2747; border-radius: 8px; }
+.draw-cell { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: #2C3A66; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.draw-cell[aria-pressed="true"] { background: #F2A93B; }
+.draw-cell.is-fixed { background: #C98A2E; cursor: default; }
+.draw-cell:focus-visible { outline: 3px solid var(--paper); outline-offset: 1px; }
+.draw-count { text-align: center; }
+@media (min-width: 600px) {
+  .draw-wrap { grid-template-columns: auto 1fr; align-items: center; }
+  .draw-model .dot-grid { width: 150px; }
+}
