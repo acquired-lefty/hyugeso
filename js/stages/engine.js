@@ -16,6 +16,7 @@
 //            table(자료 목록을 보고 표 빈칸을 숫자 버튼으로, 11회차)
 //            review(복습 문제 pool에서 하나: 숫자 답은 숫자 버튼, 보기가 있으면 3지선다. 6회차 중간 복습)
 //            launch(판 돌리기: 각을 숫자 버튼으로 넣고 발사, 공이 튀는 길을 보여 줌. 14회차)
+//            draw(칸 누르기 따라 그리기: 본보기 그림을 보고 n×n 누름판의 칸을 켜고 끔, 16회차)
 // 고르기(choice·listen)의 보기는 항상 3개. 숫자 답은 화면 숫자 버튼(0~9)으로만 입력
 // 모든 step에 hints: ['개념', '구체적으로 쪼개기'] (2단계)
 import { h, bubble, josa } from '../ui.js';
@@ -662,5 +663,50 @@ const KINDS = {
       },
     }, '발사');
     actions.replaceChildren(hintBtn, fire);
+  },
+
+  // 칸 누르기 따라 그리기 (16회차): 본보기(s.model SVG)를 보고 n×n 누름판의 칸을 누름. 누르면 켜지고 다시 누르면 꺼짐
+  // s.n: 한 줄 칸 수(기본 9), s.cells: 켜야 할 칸 [[행, 열], …](1부터, 위→아래·왼→오), s.fixed: 처음부터 켜져 있고 바꿀 수 없는 칸
+  // 켜진 칸 수가 다르면 msgs.count, 수는 같고 자리가 다르면 msgs.place (어느 칸인지는 말하지 않음)
+  draw(ctx) {
+    const { r, s, body, actions, hintBtn, say, attempt, correct, wrong } = ctx;
+    const n = s.n || 9;
+    const id = (row, col) => `${row},${col}`;
+    const fixed = new Set((s.fixed || []).map(([a, b]) => id(a, b)));
+    const want = new Set(s.cells.map(([a, b]) => id(a, b)));
+    const on = new Set();
+    const cells = [];
+    for (let row = 1; row <= n; row += 1) {
+      for (let col = 1; col <= n; col += 1) {
+        const k = id(row, col);
+        const lockedOn = fixed.has(k);
+        const b = h('button', {
+          class: `draw-cell ${lockedOn ? 'is-fixed' : ''}`, type: 'button', 'data-r': row, 'data-c': col,
+          'aria-pressed': String(lockedOn), 'aria-label': `${row}째 줄 ${col}째 칸${lockedOn ? ', 처음부터 켜져 있음' : ''}`,
+          disabled: lockedOn,
+          onclick: () => { if (on.has(k)) on.delete(k); else on.add(k); b.setAttribute('aria-pressed', String(on.has(k))); count.textContent = on.size; },
+        });
+        cells.push(b);
+      }
+    }
+    const count = h('strong', {}, '0');
+    body.append(
+      h('p', { class: 'ask' }, s.ask),
+      h('div', { class: 'draw-wrap' },
+        h('figure', { class: 'draw-model' }, h('div', { class: 'draw-model-art', html: s.model }), h('figcaption', { class: 'muted small' }, '본보기')),
+        h('div', { class: 'draw-board', role: 'group', 'aria-label': `가로 ${n}칸, 세로 ${n}칸 누름판`, style: `grid-template-columns: repeat(${n}, 1fr)` }, ...cells)),
+      h('p', { class: 'muted small draw-count' }, '내가 켠 칸 ', count, '개'));
+    actions.replaceChildren(
+      h('button', { class: 'btn ghost', onclick: () => { on.clear(); cells.forEach((c) => { if (!c.disabled) c.setAttribute('aria-pressed', 'false'); }); count.textContent = '0'; } }, '모두 끄기'),
+      hintBtn,
+      h('button', {
+        class: 'btn primary',
+        onclick: () => {
+          if (!on.size) { say(r.who, s.msgs.empty); return; }
+          attempt();
+          if (on.size === want.size && [...want].every((k) => on.has(k))) { correct(s.okText); return; }
+          wrong(on.size !== want.size ? s.msgs.count : s.msgs.place);
+        },
+      }, s.send || '다 그렸어요'));
   },
 };
