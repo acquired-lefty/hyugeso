@@ -113,7 +113,10 @@ async function runBeat(p, s, shift, flip = false) {
 
 // 박자 문제의 오답: 이르게 / 늦게 / (센·여린) 버튼을 바꿔 누르면 그 문구가 나오고 처음부터
 async function tryWrongBeat(p, s, tag) {
-  const cases = [['early', -200, false], ['late', 200, false], ...(s.group ? [['button', 0, true]] : [])];
+  // 판정 범위(tol)를 조금 벗어난 시각. 이른 쪽은 박 간격의 절반을 넘으면 준비 박으로 보아 무시되므로 그 안에서
+  const tol = (s.tol ?? 0.15) * 1000;
+  const early = -Math.min(s.period * 500 - 5, tol + 100);
+  const cases = [['early', early, false], ['late', tol + 40, false], ...(s.group ? [['button', 0, true]] : [])];
   for (const [key, shift, flip] of cases) {
     await p.locator('.stage .actions .btn.primary').click();
     await runBeat(p, s, shift, flip);
