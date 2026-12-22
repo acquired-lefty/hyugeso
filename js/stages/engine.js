@@ -17,11 +17,12 @@
 //            review(복습 문제 pool에서 하나: 숫자 답은 숫자 버튼, 보기가 있으면 3지선다. 6회차 중간 복습)
 //            launch(판 돌리기: 각을 숫자 버튼으로 넣고 발사, 공이 튀는 길을 보여 줌. 14회차)
 //            draw(칸 누르기 따라 그리기: 본보기 그림을 보고 n×n 누름판의 칸을 켜고 끔, 16회차)
+//            beat(박자에 맞춰 누르기: 준비 박 뒤 박마다 버튼을 누름, 소리 + 시간 판정, 17회차)
 // 고르기(choice·listen)의 보기는 항상 3개. 숫자 답은 화면 숫자 버튼(0~9)으로만 입력
 // 모든 step에 hints: ['개념', '구체적으로 쪼개기'] (2단계)
 import { h, bubble, josa } from '../ui.js';
 import { LAUGH, LINES } from '../characters.js';
-import { playSound, stopSound } from '../sound.js';
+import { playSound, stopSound, startDrum } from '../sound.js';
 
 const VOICE = LINES; // 캐릭터별 말투 (characters.js)
 
@@ -381,6 +382,7 @@ const KINDS = {
     const fig = s.art ? h('div', { class: 'exp-figure pick-figure', html: s.art }) : null;
     const toggle = (i) => { on[i] = !on[i]; refresh(); };
     // 보기마다 그림을 붙일 수 있음: items: [[이름, 정답 여부, SVG], …] (7회차 피자)
+    // s.row: 보기를 한 줄로 늘어놓음 (17회차 박 12개. 순서가 문제 내용이라 step.shuffle: false와 함께)
     // s.numbered: '피자'면 보이는 순서대로 "피자 ①, ②…" 이름을 붙임 (섞여도 번호가 차례대로 보이게)
     const order = mixIf(ctx.mix, s.items.map((_, i) => i));
     const pos = Object.fromEntries(order.map((i, k) => [i, k]));
@@ -391,7 +393,7 @@ const KINDS = {
       fig?.querySelectorAll('[data-pick]').forEach((el) => el.classList.toggle('is-on', on[Number(el.dataset.pick)]));
     }
     fig?.querySelectorAll('[data-pick]').forEach((el) => el.addEventListener('click', () => { if (!btns[0].disabled) toggle(Number(el.dataset.pick)); }));
-    body.append(fig || '', h('p', { class: 'ask' }, s.ask), h('div', { class: `pick-grid ${s.art || s.items.some((it) => it[2]) ? 'pick-grid-6' : ''}` }, ...order.map((i) => btns[i])));
+    body.append(fig || '', h('p', { class: 'ask' }, s.ask), h('div', { class: `pick-grid ${s.art || s.items.some((it) => it[2]) ? 'pick-grid-6' : ''} ${s.row ? 'pick-row' : ''}` }, ...order.map((i) => btns[i])));
     actions.replaceChildren(hintBtn, h('button', {
       class: 'btn primary',
       onclick: () => {
@@ -708,5 +710,128 @@ const KINDS = {
           wrong(on.size !== want.size ? s.msgs.count : s.msgs.place);
         },
       }, s.send || '다 그렸어요'));
+  },
+
+  // 박자에 맞춰 누르기 (17회차): 북이 같은 간격으로 울림. 준비 박(s.prep, 기본 4) 동안은 세기만 하고, 이어지는 s.beats(기본 8)박마다 누름
+  // 박과의 차이가 ±s.tol초(기본 0.15) 안이면 긴 판이 한 칸 밝아지고, 벗어나면 그 문제를 처음부터
+  // s.period: 박 간격(초), s.group: 있으면 묶음(4 = 센·여린·여린·여린)마다 '크게'·'작게' 버튼, s.art(): 그림 SVG([data-cell] 판 칸, [data-pad] 발판)
+  // s.msgs: { early, late, button }. 소리가 안 나도 발판 불만 보고 할 수 있음
+  beat(ctx) {
+    const { s, body, actions, hintBtn, attempt, correct, wrong } = ctx;
+    const prep = s.prep ?? 4;
+    const count = s.beats ?? 8;
+    const tol = (s.tol ?? 0.15) * 1000;
+    const gap = s.period * 1000;
+    const strong = (k) => (s.group ? k % s.group === 0 : false);
+    const all = Array.from({ length: prep + count }, (_, k) => ({ at: k * s.period, strong: strong(k) }));
+    const fig = h('div', { class: 'exp-figure beat-figure', html: s.art });
+    const cells = [...fig.querySelectorAll('[data-cell]')];
+    const pads = [...fig.querySelectorAll('[data-pad]')];
+    const status = h('p', { class: 'beat-status', role: 'status' }, '');
+    let run = null; // { t0, next(다음에 누를 박 번호), padOf }
+
+    const keys = (s.group ? [['strong', '크게'], ['weak', '작게']] : [['any', '밟기']]).map(([key, label]) => {
+      const b = h('button', { class: `beat-btn beat-${key}`, type: 'button', 'data-hit': key, disabled: true }, label);
+      // 손가락이 닿는 순간을 잼(click은 손을 뗄 때라 늦음). 키보드는 click으로 들어옴(detail 0)
+      b.addEventListener('pointerdown', (e) => { if (e.button === 0) hit(key); });
+      b.addEventListener('click', (e) => { if (e.detail === 0) hit(key); });
+      return b;
+    });
+    const start = h('button', { class: 'btn primary', onclick: go }, s.send || '북 울리기');
+    const light = (n) => cells.forEach((c, i) => c.classList.toggle('is-on', i < n));
+    const padsOff = () => pads.forEach((p) => p.classList.remove('is-on', 'is-strong'));
+
+    function stop() {
+      run = null;
+      stopSound();
+      padsOff();
+      keys.forEach((b) => { b.disabled = true; });
+      start.disabled = false;
+      hintBtn.disabled = false;
+    }
+    function miss(msg) {
+      stop();
+      light(0);
+      status.textContent = '처음부터 다시 해 봐요.';
+      start.textContent = '다시 북 울리기';
+      attempt();
+      wrong(msg);
+    }
+    function hit(key) {
+      if (!run?.t0) return;
+      const now = performance.now();
+      if (now - run.last < 90) return; // 손가락이 떨려 두 번 닿은 것
+      const off = now - (run.t0 + run.next * gap);
+      if (run.next === prep && off < -gap / 2) return; // 준비 박에 누른 것은 세지 않음
+      run.last = now;
+      if (off < -tol) { miss(s.msgs.early); return; }
+      if (off > tol) { miss(s.msgs.late); return; }
+      if (s.group && (key === 'strong') !== strong(run.next)) { miss(s.msgs.button); return; }
+      run.next += 1;
+      light(run.next - prep);
+      if (run.next < prep + count) return;
+      // 마지막 북소리가 끊기지 않게 조금 뒤에 마침
+      const mine = run;
+      mine.done = true;
+      keys.forEach((b) => { b.disabled = true; });
+      setTimeout(() => {
+        if (run !== mine || !fig.isConnected) return;
+        stop();
+        attempt();
+        status.textContent = '';
+        correct(s.okText || '');
+      }, 450);
+    }
+    async function go() {
+      const mine = { t0: 0, next: prep, last: -1000, shown: -1, padOf: [] };
+      run = mine;
+      light(0);
+      start.disabled = true;
+      hintBtn.disabled = true;
+      status.textContent = '준비 박 네 번은 세기만 해요.';
+      // 작은 화면: 시작 버튼이 아래에 있어 그림과 누를 버튼이 함께 보이게 올림
+      keys[0].scrollIntoView({ block: 'nearest' });
+      fig.scrollIntoView({ block: 'nearest' });
+      // 발판 네 개 중 하나에 불: 바로 앞과 다른 발판(위치는 박과 상관없음)
+      all.forEach((_, k) => {
+        const rest = pads.map((__, i) => i).filter((i) => i !== mine.padOf[k - 1]);
+        mine.padOf.push(rest[Math.floor(Math.random() * rest.length)]);
+      });
+      const t0 = await startDrum(all);
+      if (run !== mine || !fig.isConnected) return;
+      if (t0 == null) { stop(); return; }
+      mine.t0 = t0;
+      fig.dataset.t0 = String(t0); // 자동 검사가 박 시각을 읽음
+      keys.forEach((b) => { b.disabled = false; });
+      const tick = () => {
+        if (run !== mine) return;
+        if (!fig.isConnected) { run = null; return; } // 화면을 나감
+        const t = performance.now() - t0;
+        const k = Math.floor(t / gap);
+        if (k !== mine.shown && k >= 0 && k < all.length) {
+          mine.shown = k;
+          padsOff();
+          pads[mine.padOf[k]]?.classList.add('is-on', ...(all[k].strong ? ['is-strong'] : []));
+          if (k < prep) status.textContent = `준비 ${k + 1}`;
+          else if (k === prep) status.textContent = '지금부터 박마다 눌러요!';
+        }
+        if (k >= 0 && t - k * gap > Math.min(gap * 0.55, 380)) padsOff();
+        // 박을 놓침: 다음 박 쪽에 더 가까워지면 늦은 것으로 봄
+        if (!mine.done && t - mine.next * gap > Math.max(tol, gap / 2)) { miss(s.msgs.late); return; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+    // 다른 앱으로 넘어가면 화면이 멈추므로 조용히 멈춤(틀린 것으로 세지 않음)
+    const onHide = () => {
+      if (!fig.isConnected) { document.removeEventListener('visibilitychange', onHide); return; }
+      if (document.hidden && run && !run.done) { stop(); light(0); status.textContent = '잠깐 멈췄어요. 다시 북을 울려 주세요.'; }
+    };
+    document.addEventListener('visibilitychange', onHide);
+
+    body.append(h('p', { class: 'ask' }, s.ask), fig, status,
+      h('div', { class: 'beat-keys' }, ...keys),
+      h('p', { class: 'muted small' }, '소리가 안 들리면 발판에 불이 켜지는 때에 맞춰 눌러요.'));
+    actions.replaceChildren(hintBtn, start);
   },
 };

@@ -83,11 +83,45 @@ const SOLVE = {
     for (const [row, col] of s.cells) await p.locator(`.draw-cell[data-r="${row}"][data-c="${col}"]`).click();
     await clickText(p, s.send || '다 그렸어요');
   },
+  // 박마다 맞는 버튼을 누름. 박 시각은 화면(performance.now 기준 data-t0)에서 읽음
+  async beat(p, s) {
+    await p.locator('.stage .actions .btn.primary').click();
+    await runBeat(p, s, 0);
+  },
   async review(p, s) {
     const q = await p.locator('.stage .ask').innerText();
     await answerItem(p, s.pool.find((x) => x.q === q));
   },
 };
+
+// 이미 시작한 북에 맞춰 누름. shift(ms): 일부러 늦거나 이르게, flip: 버튼을 바꿔 누름
+async function runBeat(p, s, shift, flip = false) {
+  await p.waitForFunction(() => !document.querySelector('.beat-btn')?.disabled);
+  await p.evaluate(({ period, group, prep, beats, shift: d, flip: f }) => new Promise((done) => {
+    const t0 = Number(document.querySelector('.beat-figure').dataset.t0);
+    let k = prep;
+    const timer = setInterval(() => {
+      if (k >= prep + beats || document.querySelector('.beat-btn')?.disabled !== false) { clearInterval(timer); done(); return; }
+      if (performance.now() < t0 + k * period * 1000 + d) return;
+      const strong = group ? (k % group === 0) !== f : false;
+      document.querySelector(group ? `.beat-${strong ? 'strong' : 'weak'}` : '.beat-any')
+        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      k += 1;
+    }, 4);
+  }), { period: s.period, group: s.group || 0, prep: s.prep ?? 4, beats: s.beats ?? 8, shift, flip });
+}
+
+// 박자 문제의 오답: 이르게 / 늦게 / (센·여린) 버튼을 바꿔 누르면 그 문구가 나오고 처음부터
+async function tryWrongBeat(p, s, tag) {
+  const cases = [['early', -200, false], ['late', 200, false], ...(s.group ? [['button', 0, true]] : [])];
+  for (const [key, shift, flip] of cases) {
+    await p.locator('.stage .actions .btn.primary').click();
+    await runBeat(p, s, shift, flip);
+    const said = await p.locator('.talk p').innerText();
+    if (!said.startsWith(s.msgs[key])) fail(`${tag}: 박자 오답(${key}) 문구가 다름 (${said})`);
+    if (await p.locator('.beat-art [data-cell].is-on').count()) fail(`${tag}: 박자 오답 뒤 판이 꺼지지 않음`);
+  }
+}
 
 async function pressNumber(p, n) {
   for (const d of String(n)) await p.locator(`.pad-key[aria-label="${d}"]`).click();
@@ -133,6 +167,7 @@ function checkRules(meta, mod, answer) {
 
 // 오답 하나를 내 보고 피드백이 나오는지 확인 (고르기 형태만)
 async function tryWrong(p, s, tag, hinted = false) {
+  if (s.kind === 'beat') { await tryWrongBeat(p, s, tag); return; }
   if (s.kind !== 'choice' && s.kind !== 'listen') return;
   const wrongIdx = s.choices.findIndex((_, i) => i !== s.answer);
   await nth(p, '.choice-btn', wrongIdx).click();
@@ -185,7 +220,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00')); // 모든 회차 공개 이후 (16회차 2026-12-21)
+  await p.clock.setFixedTime(new Date('2026-12-24T09:00:00+09:00')); // 모든 회차 공개 이후 (17회차 2026-12-24)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
