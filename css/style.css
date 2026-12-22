@@ -606,3 +606,23 @@ textarea {
   .draw-wrap { grid-template-columns: auto 1fr; align-items: center; }
   .draw-model .dot-grid { width: 150px; }
 }
+
+/* 17회차: 박 12개 한 줄 고르기(pick row), 박자에 맞춰 누르기(beat) */
+.pick-grid.pick-row { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.pick-row .pick-btn { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 60px; padding: 4px 0; border-width: 1px; border-radius: 8px; font-size: 14px; }
+.pick-row .pick-btn::before, .pick-row .pick-btn[aria-pressed="true"]::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #B9C0D4; }
+.pick-row .pick-btn[aria-pressed="true"]::before { width: 22px; height: 22px; background: var(--sodium); box-shadow: 0 0 0 2px var(--ink); }
+.beat-figure .exp-art { max-width: 340px; }
+.beat-art [data-cell].is-on { fill: #F2A93B; }
+.beat-art [data-pad].is-on { fill: #F2A93B; stroke: #FBF6EC; }
+.beat-art [data-pad].is-on.is-strong { fill: #FFD27A; stroke-width: 7; }
+.beat-status { text-align: center; font-weight: 700; min-height: 1.6em; }
+.beat-keys { display: flex; gap: 10px; }
+.beat-btn {
+  flex: 1; font: inherit; font-size: 24px; font-weight: 800; min-height: 96px; border-radius: 16px; cursor: pointer;
+  background: var(--sodium); color: var(--ink); border: 3px solid var(--ink);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.beat-btn.beat-weak { background: var(--mint); font-size: 19px; }
+.beat-btn:active:not(:disabled) { transform: translateY(2px); }
+.beat-btn:disabled { opacity: .45; cursor: default; }
