@@ -522,14 +522,22 @@ const KINDS = {
   },
 
   // 표 빈칸 채우기: 자료 목록을 보고 항목별 수와 합계를 숫자 버튼으로 (11회차)
-  // s.rows: 자료 목록(순서 그대로 보여 줌), s.cols: [{ label, answer }], 틀리면 첫 번째로 틀린 칸의 방향만
+  // s.rows: 자료 목록(순서 그대로 보여 줌), s.cols: [{ label, answer, unit? }], 틀리면 첫 번째로 틀린 칸의 방향만
+  // s.grid: 자료 목록 대신 두 줄 표 [[줄 이름, 칸, …], …]. '㉠'처럼 cols의 label로 시작하는 칸은 빈칸으로 표시 (18회차 교환표)
+  // s.art·s.artOk: 위쪽 그림과 정답 뒤 붙일 class (18회차 셔터)
   table(ctx) {
     const { r, s, body, actions, hintBtn, say, attempt, correct, wrong } = ctx;
-    const pad = numberPad(s.cols.map((c) => ({ label: c.label })));
+    const pad = numberPad(s.cols.map((c) => ({ label: c.label, unit: c.unit })));
+    const fig = s.art ? h('div', { class: 'exp-figure', html: s.art }) : '';
+    const isBlank = (t) => s.cols.some((c) => t.startsWith(c.label));
     body.append(
+      fig,
       h('p', { class: 'ask' }, s.ask),
-      h('ol', { class: 'ledger' }, ...s.rows.map((row) => h('li', {}, row))),
-      h('p', { class: 'muted small pad-help' }, '칸을 누르고 숫자를 눌러요.'),
+      s.grid
+        ? h('table', { class: 'pair-table' }, h('tbody', {}, ...s.grid.map(([name, ...cells]) => h('tr', {},
+          h('th', { scope: 'row' }, name), ...cells.map((t) => h('td', { class: isBlank(t) ? 'is-blank' : '' }, t))))))
+        : h('ol', { class: 'ledger' }, ...s.rows.map((row) => h('li', {}, row))),
+      h('p', { class: 'muted small pad-help' }, s.cols.length > 1 ? '칸을 누르고 숫자를 눌러요.' : '숫자를 눌러요.'),
       pad.el);
     actions.replaceChildren(hintBtn, h('button', {
       class: 'btn primary',
@@ -538,7 +546,11 @@ const KINDS = {
         if (vals.some((v) => v == null)) { say(r.who, VOICE[r.who].typeFirst); return; }
         attempt();
         const k = s.cols.findIndex((c, i) => vals[i] !== c.answer);
-        if (k < 0) { correct(s.okText || ''); return; }
+        if (k < 0) {
+          if (s.artOk && fig) fig.classList.add(s.artOk);
+          correct(s.okText || '');
+          return;
+        }
         const c = s.cols[k];
         wrong(`${c.label} 칸이 ${vals[k] > c.answer ? s.msgs.big : s.msgs.small} ${s.msgs.tail || ''}`.trim());
       },

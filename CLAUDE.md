@@ -84,7 +84,7 @@ export default {
 };
 ```
 - 공통 옵션: 보기 순서 섞기(회차 `stage.shuffle: true` — 칸 나누기·모두 고르기·짝·3지선다·소리·복습 보기를 할 때마다 섞음. 모든 회차 필수, 자동 검사가 확인. 번호 붙은 그림 보기는 `numbered`로 보이는 순서대로 번호), pick·sort 보기마다 그림(`items: [[이름, 정답 또는 칸, SVG]]`), choice 틀린 보기마다 다른 피드백(`wrongMsgs`)·정답 뒤 그림에 class 붙이기(`artOk`, 9회차 저울 기울기), fill 위에 그림(`art`), 들어가기 장면 그림(`intro.art`), choice 보기마다 그림(`choiceArt`), 결과 화면 구석 떡밥 그림(`result.egg`), 수학 회차 복습을 3지선다로 할 때 `reviewChoices: true`.
-- 문제 형태(`step.kind`): boxes(상자 담기, `target`·`names`·`art`·`cards`로 돈 같은 다른 단위도 가능: 6회차) / sort(칸 나누기) / pick(모두 고르기, `art` 그림의 `[data-pick]` 요소도 누를 수 있음) / pairs(짝마다 하나 고르기, 칸 나누기의 짝 버전) / choice(3지선다) / deal(한 바퀴씩 나눠 담기) / div(몫·나머지, 숫자 버튼) / fill(빈칸 숫자, 숫자 버튼) / listen(소리 듣고 3지선다) / table(자료 목록을 보고 표 빈칸을 숫자 버튼으로, 11회차) / review(복습 문제 pool에서 하나, 6회차 중간 복습) / launch(판 돌리기: 각을 숫자 버튼으로 넣고 발사, 14회차) / draw(본보기 따라 칸 켜기: `n`×`n` 누름판, `cells` 켤 칸·`fixed` 고정 칸·`model` 본보기 SVG·`msgs.empty/count/place`, 16회차) / beat(박자에 맞춰 누르기: `period` 박 간격(초)·`prep` 준비 박·`beats` 누를 박·`tol` 판정 범위(초)·`group` 있으면 센·여린 버튼·`msgs.early/late/button`, `art`의 `[data-cell]`·`[data-pad]`에 불, 17회차). 새 형태가 필요하면 `engine.js`의 `KINDS`와 `tests/e2e.mjs`의 `SOLVE`에 함께 추가한다.
+- 문제 형태(`step.kind`): boxes(상자 담기, `target`·`names`·`art`·`cards`로 돈 같은 다른 단위도 가능: 6회차) / sort(칸 나누기) / pick(모두 고르기, `art` 그림의 `[data-pick]` 요소도 누를 수 있음) / pairs(짝마다 하나 고르기, 칸 나누기의 짝 버전) / choice(3지선다) / deal(한 바퀴씩 나눠 담기) / div(몫·나머지, 숫자 버튼) / fill(빈칸 숫자, 숫자 버튼) / listen(소리 듣고 3지선다) / table(자료 목록 `rows` 또는 두 줄 표 `grid`를 보고 빈칸을 숫자 버튼으로, 11·18회차) / review(복습 문제 pool에서 하나, 6회차 중간 복습) / launch(판 돌리기: 각을 숫자 버튼으로 넣고 발사, 14회차) / draw(본보기 따라 칸 켜기: `n`×`n` 누름판, `cells` 켤 칸·`fixed` 고정 칸·`model` 본보기 SVG·`msgs.empty/count/place`, 16회차) / beat(박자에 맞춰 누르기: `period` 박 간격(초)·`prep` 준비 박·`beats` 누를 박·`tol` 판정 범위(초)·`group` 있으면 센·여린 버튼·`msgs.early/late/button`, `art`의 `[data-cell]`·`[data-pad]`에 불, 17회차). 새 형태가 필요하면 `engine.js`의 `KINDS`와 `tests/e2e.mjs`의 `SOLVE`에 함께 추가한다.
 - 소리: `listen`의 `sounds: [{ label, src: 'assets/sounds/s1-wNN/파일.mp3' }]`. 파일을 넣을 때마다 `assets/sounds/SOURCES.md`에 출처·조건을 적는다.
 - 자동 검사: `tests/e2e.mjs`가 `stage` 설정의 정답으로 공개된 모든 회차를 세 폭에서 끝까지 풀어 본다. 로컬은 `node tests/serve.mjs 8000`(또는 `python3 -m http.server 8000`) 후 `node tests/e2e.mjs`. CI는 브라우저가 들어 있는 Playwright 공식 이미지에서 PR마다만 돈다(약 2분).
 - 공개: `stages/index.js`에서 `open: true` + `load` 연결. 기본 공개일은 `opensAt`(매주 월·목, 3회차 2026-10-12부터)이고, 대표님이 대시보드 "회차 설정"에서 정한 날짜(`stage_settings.opens_at`)가 우선. 한국 시간 0시 기준. 대표님 계정은 날짜 전에도 "미리보기" 가능.
@@ -164,7 +164,7 @@ export default {
 - 서버: `supabase/09_season2.sql`(회차 ID 확인 `stage_id_ok`, 기본 공개일). 새 회차의 `opensAt`을 넣을 때는 새 SQL로 `stage_default_open`도 함께 바꾼다. 암호는 SQL에 적지 않고 대표님이 대시보드에 넣는다.
 - 단서 연출: `stage.result.clueFx: { art, sound, line }` — 암호를 맞힌 뒤 한 번 보여 줌(13회차 둥근 창 불빛 + '띠링!' 글자. 효과음 파일은 아직 없음).
 - 칸 나누기 추가 옵션(13회차): `art`·`artOk`(정답 뒤 그림 연출), `wrongMsg`(칸 개수 대신 구성문 문구), `itemMsgs`(특정 물건을 틀렸을 때 덧붙이는 문구).
-- 14회차 추가: 문제 형태 `launch`(판 돌리기: `answer` 1~89, `gap` = 180 − 2 × answer, `msgs.up/down/range`), `fill`의 `near`+`msgs.far`(크게 틀렸을 때 다른 문구)·`artOk`. e2e 고정 시각은 2026-12-24 09:00 KST(공개된 모든 회차 이후로 회차마다 옮김).
+- 14회차 추가: 문제 형태 `launch`(판 돌리기: `answer` 1~89, `gap` = 180 − 2 × answer, `msgs.up/down/range`), `fill`의 `near`+`msgs.far`(크게 틀렸을 때 다른 문구)·`artOk`. e2e 고정 시각은 2026-12-28 09:00 KST(공개된 모든 회차 이후로 회차마다 옮김).
 
 | 회 | 제목 | 교과 | 내용 |
 |---|---|---|---|
@@ -173,11 +173,12 @@ export default {
 | 15 | 게임기 버튼의 영어 | 영어 쉬운 낱말·행동 지시 [4영01-05] [4영02-06] | 방향 낱말 모두 고르기(LEFT·UP·RIGHT·DOWN / START·STOP·GOOD), 칭찬 말 3지선다(GOOD!, RIGHT의 두 뜻. 영어 보기는 모두 대문자, 12/17), 빈칸까지 지시 3지선다 3개(블록 넷째 칸 → 빈칸 첫째·여섯째·일곱째: LEFT 세 번·RIGHT 두 번·RIGHT 세 번, 정답 뒤 블록이 빈칸으로), (숨은) 넷째 버튼 DOWN, 단서 뒤 문틀 세 번째 전구 + '띠링!'. 그림에 칸 번호 점·넷째 칸 테두리·← LEFT / RIGHT →(보는 사람 기준) (완성, 암호 `tests/clue-answers.json`, 복습 3지선다 4개, 공개 2026-12-17 `supabase/11_s2_w03.sql`) |
 | 16 | 점으로 그린 얼굴 | 미술 점·선·면, 칸으로 넓이 [4미02-03] [4미02-05] | 얼굴로 보이는 칸 그림 모두 고르기(9×9 화면 6장, 눈 둘+입 하나 3장), 칸 수로 넓이 견주기 3지선다 3개((가)·(나) 그림, 보기 "(가)가 더 넓다·(나)가 더 넓다·넓이가 같다", 5:4·6:6·8:9), 본보기 따라 칸 켜기 3개(새 형태 `draw`: 9×9 누름판, 웃는 얼굴·슬픈 얼굴(테두리 고정)·하트 13칸, 칸 수가 다르면/자리가 다르면 다른 문구), (숨은) 같은 동그라미를 9·18·36칸 화면으로 → 36칸, 단서 뒤 문틀 네 번째 전구 + '띠링!' (완성, 암호 `tests/clue-answers.json`, 복습 3지선다 4개, 공개 2026-12-21 `supabase/12_s2_w04.sql`) |
 | 17 | 발판 게임과 박자 | 체육 박과 박자·반응 시간 [4체03-05] [4체03-02] | 북소리 3지선다 3개, 박 12개 한 줄에서 센 박 모두 고르기 3개(네·세·두 박자, `row: true`·`shuffle: false` — 순서가 문제 내용이라 섞지 않음), 박자에 맞춰 누르기 3개(새 형태 `beat`: 준비 박 4 + 8박, 1초에 1번·2번·센/여린 버튼, 판정 ±0.2초(12/22 대표님 결정), 북소리는 `sound.js`의 `startDrum`이 Web Audio로 만듦 — 소리 파일 없음, 소리를 꺼도 발판 불로 할 수 있음), (숨은) 박보다 조금 먼저 두드림, 단서 뒤 문틀 다섯 번째 전구 + '띠링!' (완성, 암호 `tests/clue-answers.json`, 복습 3지선다 4개, 공개 2026-12-24 `supabase/13_s2_w05.sql`) |
+| 18 | 점수의 규칙과 경품 교환소 | 수학 규칙 찾기 [4수02-01] | 중간 미션. 불빛 판(8칸, 왼쪽부터) 넷째 판의 칸 수 숫자 버튼 3개(1·3·5→7, 1·2·4→8, 8·6·4→2, 정답 뒤 판이 켜져 깜빡), 점수판 3지선다 3개(더해 가기·곱해 가기), 점수↔동전 교환표 2개(`table`의 `grid`, ㉠·㉡ 빈칸, 마지막 정답 뒤 셔터가 올라감), (숨은) 종이 접기 2·4·8·16, 단서 뒤 문틀 여섯 번째 전구 + '띠링!'. 수의 줄은 '늘 같은 방법으로 바뀐다'고 문제에 밝힘. 발판은 그리지 않음(그리면 네 개를 꼭 십자(+) 자리에, 12/24 대표님) (완성, 암호 `tests/clue-answers.json`, 복습 숫자 32·20·7·16, 공개 2026-12-28 `supabase/14_s2_w06.sql`) |
 
 ## 다음 작업 (우선순위)
 1. ~~대표님용 학습 대시보드 (`admin.html`)~~ 완료. 메모는 `admin_notes` 테이블 (`supabase/04_admin_notes.sql`). 기록 내보내기(백업) 버튼 포함.
 2. ~~복습 퀴즈 출제 화면~~ 완료 (`js/app.js`의 `renderReview`, 문제는 각 스테이지 파일의 `review`).
-3. ~~1~12회차 스테이지~~ 시즌1 완료. 시즌2: 13~17회차 완료, 18회차부터 구성문을 받아 차례로.
+3. ~~1~12회차 스테이지~~ 시즌1 완료. 시즌2: 13~18회차 완료, 19회차부터 구성문을 받아 차례로.
 4. ~~공간 해금·공동 목표 보상·단서 도감·회차 날짜 공개·서버 경험치~~ 완료.
 5. ~~회차 공개 일정(월·목)·관리자 지정, 가입 신청·승인, 프로필(아바타·닉네임), 회차 영상~~ 완료.
 

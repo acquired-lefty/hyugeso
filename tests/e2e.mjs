@@ -168,9 +168,22 @@ function checkRules(meta, mod, answer) {
   }
 }
 
-// 오답 하나를 내 보고 피드백이 나오는지 확인 (고르기 형태만)
+// 숫자 답의 오답: 하나 크게·하나 작게 넣으면 방향 문구가 나오고, 정답 뒤 연출(artOk)은 나오지 않음
+async function tryWrongNumber(p, s, tag) {
+  const answers = s.kind === 'fill' ? [s.answer] : s.cols.map((c) => c.answer);
+  for (const [key, d] of [['big', 1], ['small', -1]]) {
+    await enterNumbers(p, answers.map((v, i) => (i === 0 ? v + d : v)));
+    await clickText(p, '확인');
+    const said = await p.locator('.talk p').innerText();
+    if (!said.includes(s.msgs[key])) fail(`${tag}: 숫자 오답(${key}) 문구가 다름 (${said})`);
+    if (s.artOk && await p.locator(`.exp-figure.${s.artOk}`).count()) fail(`${tag}: 오답인데 정답 연출이 나옴`);
+  }
+}
+
+// 오답을 내 보고 피드백이 나오는지 확인 (고르기·숫자·박자 형태)
 async function tryWrong(p, s, tag, hinted = false) {
   if (s.kind === 'beat') { await tryWrongBeat(p, s, tag); return; }
+  if (s.kind === 'fill' || s.kind === 'table') { await tryWrongNumber(p, s, tag); return; }
   if (s.kind !== 'choice' && s.kind !== 'listen') return;
   const wrongIdx = s.choices.findIndex((_, i) => i !== s.answer);
   await nth(p, '.choice-btn', wrongIdx).click();
@@ -223,7 +236,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-24T09:00:00+09:00')); // 모든 회차 공개 이후 (17회차 2026-12-24)
+  await p.clock.setFixedTime(new Date('2026-12-28T09:00:00+09:00')); // 모든 회차 공개 이후 (18회차 2026-12-28)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
