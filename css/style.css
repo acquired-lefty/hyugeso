@@ -626,3 +626,19 @@ textarea {
 .beat-btn.beat-weak { background: var(--mint); font-size: 19px; }
 .beat-btn:active:not(:disabled) { transform: translateY(2px); }
 .beat-btn:disabled { opacity: .45; cursor: default; }
+
+/* 18회차: 불빛 판(정답 뒤 넷째 판이 켜져 깜빡), 교환표, 셔터(정답 뒤 올라감) */
+.exp-figure .panel-art { max-width: 360px; }
+.is-lit .panel-art .ans { fill: #F2A93B; animation: bulb-blink .5s ease-in-out 3; }
+.is-lit .panel-art .ask-mark { opacity: 0; }
+.shutter-art .slats { transition: transform 1.6s ease-in-out; }
+.is-raised .shutter-art .slats { transform: translateY(-104px); }
+.pair-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0 10px; background: #F3E6C8; font-weight: 700; text-align: center; }
+.pair-table th, .pair-table td { border: 2px solid #8A6A33; padding: 10px 0; white-space: nowrap; font-size: clamp(13px, 3.8vw, 18px); }
+.pair-table th { background: #E2CF9F; }
+.pair-table ~ .keypad .pad-label { font-size: 22px; font-weight: 700; }
+.pair-table .is-blank { background: var(--paper); color: #A33A62; }
+@media (prefers-reduced-motion: reduce) {
+  .is-lit .panel-art .ans { animation: none; }
+  .shutter-art .slats { transition: none; }
+}
