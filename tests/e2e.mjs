@@ -484,6 +484,26 @@ async function extraChecks(p, w) {
     const words = await p.locator('.gallery .clue-word').allInnerTexts();
     if (!words.includes(ANSWERS['s1-w01'])) fail(`floor2: 전시실에 단서가 안 보임 (${words.join(',')})`);
     await checkOverflow(p, w, 'floor2/gallery');
+    // 전시실 '영상 보기': 공개된 회차만 나오고, 공개 날짜 전 회차는 숨김
+    const last = stages[stages.length - 1].meta;
+    const videoButtons = async (opensAt) => {
+      await p.evaluate(({ first, id, date }) => {
+        const db = JSON.parse(localStorage.getItem('hyugeso-demo-v1'));
+        const video_url = 'https://youtu.be/abcdefghijk';
+        db.settings = { [first]: { stage_id: first, video_url }, [id]: { stage_id: id, opens_at: date, video_url } };
+        localStorage.setItem('hyugeso-demo-v1', JSON.stringify(db));
+      }, { first: SEASON1[0].id, id: last.id, date: opensAt });
+      await p.goto(BASE); await p.waitForSelector('.scene');
+      await p.click('[data-door="floor2"]');
+      await p.click('.room-btn:has-text("단서 전시실")');
+      await p.waitForSelector('.gallery');
+      const has = (m) => p.locator('.gallery-item').nth(ALL_STAGES.indexOf(m)).locator('button:text-is("영상 보기")').count();
+      return `${await has(SEASON1[0])},${await has(last)}`;
+    };
+    const before = await videoButtons('2099-01-01');
+    if (before !== '1,0') fail(`floor2: 공개 전 전시실 영상 버튼 ${before} (기대 1,0)`);
+    const after = await videoButtons(last.opensAt);
+    if (after !== '1,1') fail(`floor2: 공개 뒤 전시실 영상 버튼 ${after} (기대 1,1)`);
     console.log('ok  floor2');
   } catch (err) { fail(`floor2: ${err.message.split("\n").slice(0, 3).join(" ")}`); if (SHOTS) await p.screenshot({ path: `${SHOTS}/floor2-fail.png`, fullPage: true }); }
 }

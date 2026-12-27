@@ -354,7 +354,9 @@ async function renderGallery() {
       bubble('kkam', '모은 단서와 회차 영상을 모아 둔 거지. 못 찾은 단서는 영상을 다시 보면 있는 거지.'),
       h('ol', { class: 'gallery' }, ...ALL_STAGES.map((s) => {
         const got = clues[s.id];
-        const video = youtubeId(settings[s.id]?.video_url);
+        // 공개 날짜 전에는 영상 버튼을 숨김 (회차 카드 weekCard와 같은 기준, 대표님은 미리보기 가능)
+        const st = stageStatus(s, { isAdmin: !!profile.is_admin, settings });
+        const video = st === 'open' || st === 'preview' ? youtubeId(settings[s.id]?.video_url) : null;
         return h('li', { class: 'gallery-item' },
           h('span', {}, h('strong', {}, `${s.week}회 `), s.title, ' · ', h('strong', { class: 'clue-word' }, got ? got.word || '✓' : '?')),
           video ? h('button', { class: 'btn ghost small', onclick: () => guard(() => renderVideo(s, renderGallery)) }, '영상 보기') : '');
