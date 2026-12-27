@@ -185,6 +185,13 @@ async function tryWrong(p, s, tag, hinted = false) {
   if (s.kind === 'beat') { await tryWrongBeat(p, s, tag); return; }
   if (s.kind === 'fill' || s.kind === 'table') { await tryWrongNumber(p, s, tag); return; }
   if (s.kind !== 'choice' && s.kind !== 'listen') return;
+  // 틀린 보기마다 다른 그림(wrongArts)이면 하나씩 눌러 그림이 바뀌는지 확인 (19회차)
+  for (const [i, art] of (s.wrongArts || []).entries()) {
+    if (i === s.answer) continue;
+    await nth(p, '.choice-btn', i).click();
+    const same = await p.evaluate((x) => { const d = document.createElement('div'); d.innerHTML = x; return document.querySelector('.stage .exp-figure').innerHTML === d.innerHTML; }, art);
+    if (!same) fail(`${tag}: 오답 ${i} 그림이 바뀌지 않음`);
+  }
   const wrongIdx = s.choices.findIndex((_, i) => i !== s.answer);
   await nth(p, '.choice-btn', wrongIdx).click();
   const said = await p.locator('.talk p').innerText();
@@ -236,7 +243,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-28T09:00:00+09:00')); // 모든 회차 공개 이후 (18회차 2026-12-28)
+  await p.clock.setFixedTime(new Date('2026-12-31T09:00:00+09:00')); // 모든 회차 공개 이후 (19회차 2026-12-31)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();

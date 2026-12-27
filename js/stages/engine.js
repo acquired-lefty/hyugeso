@@ -411,6 +411,7 @@ const KINDS = {
   choice(ctx) {
     const { r, s, body, actions, hintBtn, attempt, correct, wrong } = ctx;
     // s.artOk: 정답을 맞히면 그림에 붙일 class (예: 9회차 양팔저울이 기우는 연출)
+    // s.wrongArts: 틀린 보기마다 위쪽 그림을 바꿔 보여 줌 (19회차 고른 거울대로 빛이 가는 길). 정답이면 원래 그림으로 돌아옴
     const fig = s.art ? h('div', { class: 'exp-figure', html: s.art }) : '';
     body.append(
       fig,
@@ -419,6 +420,7 @@ const KINDS = {
         class: 'choice-btn', 'data-i': i,
         onclick: () => {
           attempt();
+          if (s.wrongArts && fig) fig.innerHTML = s.wrongArts[i] || s.art;
           if (i === s.answer && s.artOk && fig) fig.classList.add(s.artOk);
           if (i === s.answer) correct(s.explain || '');
           else wrong(s.wrongMsgs?.[i] || s.wrongMsg || VOICE[r.who].notIt);
