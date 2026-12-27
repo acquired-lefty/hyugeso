@@ -633,6 +633,10 @@ textarea {
 .is-lit .panel-art .ask-mark { opacity: 0; }
 .shutter-art .slats { transition: transform 1.6s ease-in-out; }
 .is-raised .shutter-art .slats { transform: translateY(-104px); }
+/* 19회차 레이저 미로: 정답 앞(.before)·뒤(.after) 그림, 거울 모양 보기 */
+.laser-art .after, .is-lit .laser-art .before { display: none; }
+.is-lit .laser-art .after { display: inline; }
+.choice-btn .choice-art svg.tilt { width: 48px; height: 48px; }
 .pair-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0 10px; background: #F3E6C8; font-weight: 700; text-align: center; }
 .pair-table th, .pair-table td { border: 2px solid #8A6A33; padding: 10px 0; white-space: nowrap; font-size: clamp(13px, 3.8vw, 18px); }
 .pair-table th { background: #E2CF9F; }

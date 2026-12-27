@@ -811,6 +811,7 @@ async function completeStage(meta, mod, result) {
       teamHelped ? h('p', { class: 'small muted' }, '부엌 공동 목표가 한 칸 찼어요.') : null,
       board,
       bubble(who, lines.findClue),
+      lines.note ? h('p', { class: 'small muted result-note' }, lines.note) : '',
       lines.egg ? resultEgg(who, lines.egg) : '',
       h('div', { class: 'actions' },
         h('button', { class: 'btn ghost', onclick: () => guard(renderHub) }, '휴게소로'),
