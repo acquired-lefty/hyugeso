@@ -637,6 +637,21 @@ textarea {
 .laser-art .after, .is-lit .laser-art .before { display: none; }
 .is-lit .laser-art .after { display: inline; }
 .choice-btn .choice-art svg.tilt { width: 48px; height: 48px; }
+/* 20회차: 떨림을 그린 선(정답 앞·뒤 그림, 선 위를 움직이는 불빛), 단추 색 소리 버튼, 건너뛰기 */
+.wave-art .after, .is-lit .wave-art .before { display: none; }
+.is-lit .wave-art .after { display: inline; }
+.exp-figure .wave-art { max-width: 360px; }
+.choice-btn .choice-art svg.wave-line { width: 200px; height: 64px; }
+.wave-art .glow-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .wave-art .glow-move { display: none; }
+  .wave-art .glow-still { display: inline; }
+}
+.sound-btn.tone-cream { background: #FFF1C9; color: var(--ink); box-shadow: 0 4px 0 #C9B27A; }
+.sound-btn.tone-mint { background: var(--mint); color: var(--ink); box-shadow: 0 4px 0 #5FA597; }
+.sound-btn.tone-amber { background: var(--sodium); color: var(--ink); box-shadow: 0 4px 0 #B5761B; }
+.sound-btn.is-playing { background: var(--neon); color: var(--ink); box-shadow: 0 4px 0 #A8405F; }
+.after-note { text-align: center; margin: 14px 0 4px; font-weight: 700; }
 .pair-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 6px 0 10px; background: #F3E6C8; font-weight: 700; text-align: center; }
 .pair-table th, .pair-table td { border: 2px solid #8A6A33; padding: 10px 0; white-space: nowrap; font-size: clamp(13px, 3.8vw, 18px); }
 .pair-table th { background: #E2CF9F; }

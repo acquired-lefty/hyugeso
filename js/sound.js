@@ -8,15 +8,64 @@ export function stopSound() {
   current = null;
 }
 
-// 재생이 끝나면 onEnd, 파일을 못 불러오거나 재생이 막히면 onError
+// 소리 파일을 통째로 받아 Web Audio로 내는 두 번째 방법. <audio>가 막히거나 실패하는 기기에서만 쓴다.
+let plainFailed = false; // 한 번 실패하면 다음부터는 바로 두 번째 방법으로
+let shared = null;
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+const loadBytes = async (src) => {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.arrayBuffer();
+};
+// 버튼을 누른 순간에 불러야 아이폰이 소리를 허락함
+function openAudio() {
+  // 무음 스위치가 켜져 있어도 <audio>처럼 들리게 (지원하는 아이폰만)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 지원 안 함 */ }
+  shared ||= new (window.AudioContext || window.webkitAudioContext)();
+  if (shared.state !== 'running') shared.resume().catch(() => {});
+  return shared;
+}
+async function playDecoded(handle, src, done) {
+  const ac = openAudio();
+  const bytes = await loadBytes(src);
+  const buffer = await new Promise((ok, no) => { ac.decodeAudioData(bytes, ok, no); });
+  for (let i = 0; i < 10 && ac.state !== 'running'; i += 1) await pause(50);
+  if (handle.stopped) return;
+  if (ac.state !== 'running') throw new Error(`audio ${ac.state}`);
+  const node = ac.createBufferSource();
+  node.buffer = buffer;
+  node.connect(ac.destination);
+  node.onended = done;
+  handle.node = node;
+  node.start();
+}
+
+// 재생이 끝나면 onEnd, 두 방법 모두 안 되면 onError. 다른 소리로 넘어가서 멈춘 것은 오류로 치지 않는다.
 export function playSound(src, { onEnd, onError } = {}) {
   stopSound();
-  const audio = new Audio(src);
-  current = audio;
-  audio.addEventListener('ended', () => { if (current === audio) current = null; onEnd?.(); });
-  audio.addEventListener('error', () => { if (current === audio) current = null; onError?.(); });
-  audio.play().catch(() => { if (current === audio) current = null; onError?.(); });
-  return audio;
+  const handle = {
+    pause() {
+      handle.stopped = true;
+      handle.audio?.pause();
+      if (handle.node) { handle.node.onended = null; handle.node.stop(); }
+    },
+  };
+  current = handle;
+  const settle = (fn, err) => { if (current !== handle) return; current = null; fn?.(err); };
+  const second = () => { playDecoded(handle, src, () => settle(onEnd)).catch((err) => settle(onError, err)); };
+  if (plainFailed) { second(); return handle; }
+  let failed = false;
+  const fail = () => {
+    if (failed || handle.stopped) return; // error 이벤트와 play() 거절이 함께 와도 한 번만
+    failed = true;
+    plainFailed = true;
+    second();
+  };
+  handle.audio = new Audio(src);
+  handle.audio.addEventListener('ended', () => settle(onEnd));
+  handle.audio.addEventListener('error', fail);
+  handle.audio.play().catch(fail);
+  return handle;
 }
 
 // 북소리 (17회차): 소리 파일 없이 Web Audio로 만든 "둥" 소리. 반드시 버튼을 눌렀을 때 부른다.

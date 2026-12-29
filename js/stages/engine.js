@@ -7,6 +7,7 @@
 //   intro: { line, start, art? },      // 첫 대사, 시작 버튼 글자, 장면 그림(선택)
 //   rounds: [{ who, label?, line, steps: [step, …] }],   // 본 라운드 3개
 //   bonus: { offer, who, line, steps },                    // 숨은 주문 (선택)
+//   extra: { label, skip, who, line, steps },               // 본 라운드와 숨은 주문 사이의 선택 문제. skip 버튼으로 건너뛸 수 있음, 경험치 없음 (20회차 소리 듣기)
 //   result: { clear, findClue },       // 결과 화면 대사 (선택, 없으면 characters.js LINES)
 //   shuffle: true,                     // 여러 항목을 나열하는 문제(칸 나누기·모두 고르기·짝·3지선다·복습 보기)를 할 때마다 섞어 보여 줌 (8회차부터 필수)
 // }
@@ -19,6 +20,7 @@
 //            draw(칸 누르기 따라 그리기: 본보기 그림을 보고 n×n 누름판의 칸을 켜고 끔, 16회차)
 //            beat(박자에 맞춰 누르기: 준비 박 뒤 박마다 버튼을 누름, 소리 + 시간 판정, 17회차)
 // 고르기(choice·listen)의 보기는 항상 3개. 숫자 답은 화면 숫자 버튼(0~9)으로만 입력
+// step.after: { text, sounds } 정답 뒤에 한 줄 설명과 소리 버튼을 보여 줌 (20회차)
 // 모든 step에 hints: ['개념', '구체적으로 쪼개기'] (2단계)
 import { h, bubble, josa } from '../ui.js';
 import { LAUGH, LINES } from '../characters.js';
@@ -126,14 +128,16 @@ export function mountStage(root, cfg, { finish, exit }) {
   }
 
   // 한 라운드: steps를 하나씩 풀고, 다 풀면 onDone
-  function play(r, label, isBonus, onDone) {
+  // skip: 건너뛰기 버튼 글자 (선택 문제에만, 맞히면 사라짐)
+  function play(r, label, isBonus, onDone, skip) {
     const talk = h('div', { class: 'talk' }, bubble(r.who, r.line));
     const say = (who, text) => talk.replaceChildren(bubble(who, text));
     const progress = h('p', { class: 'muted small step-progress' });
     const body = h('div', { class: 'round-body' });
     const actions = h('div', { class: 'actions' });
     const lock = isBonus ? '' : wheelLock();
-    root.replaceChildren(h('section', { class: 'stage' }, header(label), lock, talk, progress, body, actions));
+    const skipRow = skip ? h('div', { class: 'actions skip-row' }, h('button', { class: 'btn ghost', onclick: () => { stopSound(); onDone(); } }, skip)) : '';
+    root.replaceChildren(h('section', { class: 'stage' }, header(label), lock, talk, progress, body, actions, skipRow));
 
     function step(i) {
       stopSound();
@@ -166,6 +170,8 @@ export function mountStage(root, cfg, { finish, exit }) {
           // 소리 버튼은 정답 뒤에도 다시 들을 수 있게 남겨 둠
           body.querySelectorAll('button:not(.sound-btn)').forEach((b) => { b.disabled = true; });
           hintBtn.disabled = true;
+          if (s.after) body.append(h('p', { class: 'small after-note' }, s.after.text), ...(s.after.sounds ? soundRow(s.after.sounds) : []));
+          if (skip && i === r.steps.length - 1) skipRow.remove();
           const last = i === r.steps.length - 1;
           const k = cfg.rounds.indexOf(r);
           if (last && lock && k >= 0 && k < cfg.wheels.length) lock.fill(k);
@@ -184,9 +190,14 @@ export function mountStage(root, cfg, { finish, exit }) {
   }
 
   function round(i) {
-    if (i >= cfg.rounds.length) { bonusOffer(); return; }
+    if (i >= cfg.rounds.length) { extra(); return; }
     const r = cfg.rounds[i];
     play(r, r.label || `라운드 ${i + 1} / ${cfg.rounds.length}`, false, () => round(i + 1));
+  }
+
+  function extra() {
+    if (!cfg.extra) { bonusOffer(); return; }
+    play(cfg.extra, cfg.extra.label, true, bonusOffer, cfg.extra.skip);
   }
 
   function bonusOffer() {
@@ -200,6 +211,28 @@ export function mountStage(root, cfg, { finish, exit }) {
   }
 
   intro();
+}
+
+// 소리 버튼 줄 + 재생 상태 글 (누를 때만 재생). sounds: [{ label, src, tone? }], tone: 버튼 색 'cream'·'mint'·'amber' (20회차)
+export function soundRow(sounds, onError) {
+  const status = h('p', { class: 'muted small sound-status', role: 'status' });
+  const btns = sounds.map((snd) => {
+    const btn = h('button', {
+      class: `btn sound-btn ${snd.tone ? `tone-${snd.tone}` : ''}`, type: 'button',
+      onclick: () => {
+        document.querySelectorAll('.sound-btn.is-playing').forEach((b) => b.classList.remove('is-playing'));
+        document.querySelectorAll('.sound-status').forEach((x) => { x.textContent = ''; });
+        btn.classList.add('is-playing');
+        status.textContent = `${snd.label} 재생 중…`;
+        playSound(snd.src, {
+          onEnd: () => { btn.classList.remove('is-playing'); status.textContent = '다시 들으려면 한 번 더 누르세요.'; },
+          onError: () => { if (!btn.classList.contains('is-playing')) return; btn.classList.remove('is-playing'); status.textContent = '소리가 안 나와요. 기기 소리를 켜고 다시 눌러 보세요.'; onError?.(); },
+        });
+      },
+    }, h('span', { class: 'sound-icon', 'aria-hidden': 'true' }, '▶'), snd.label);
+    return btn;
+  });
+  return [h('div', { class: 'sound-row' }, ...btns), status];
 }
 
 // ---------- 문제 형태 ----------
@@ -433,23 +466,7 @@ const KINDS = {
   // 소리 듣고 고르기: 소리 버튼을 눌러야 재생 (휴대폰 자동 재생 제한)
   listen(ctx) {
     const { r, s, body, say } = ctx;
-    const status = h('p', { class: 'muted small sound-status', role: 'status' });
-    const soundBtns = s.sounds.map((snd) => {
-      const btn = h('button', {
-        class: 'btn sound-btn',
-        onclick: () => {
-          soundBtns.forEach((b) => b.classList.remove('is-playing'));
-          btn.classList.add('is-playing');
-          status.textContent = `${snd.label} 재생 중…`;
-          playSound(snd.src, {
-            onEnd: () => { btn.classList.remove('is-playing'); status.textContent = '다시 들으려면 한 번 더 누르세요.'; },
-            onError: () => { btn.classList.remove('is-playing'); status.textContent = '소리가 안 나와요. 기기 소리를 켜고 다시 눌러 보세요.'; say(r.who, '…소리가 안 들리면 기기 소리를 켜 보는 거야.'); },
-          });
-        },
-      }, h('span', { class: 'sound-icon', 'aria-hidden': 'true' }, '▶'), snd.label);
-      return btn;
-    });
-    body.append(h('div', { class: 'sound-row' }, ...soundBtns), status);
+    body.append(...soundRow(s.sounds, () => say(r.who, '…소리가 안 들리면 기기 소리를 켜 보는 거야.')));
     KINDS.choice(ctx);
   },
 
