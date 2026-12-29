@@ -7,7 +7,8 @@ import { arcadeDoorSvg, BULBS } from './stages/arcade.js';
 import { LINES } from './characters.js';
 import { AVATAR_PARTS, avatarSvg, normalizeAvatar } from './avatar.js';
 import { youtubeId, embedUrl, watchUrl } from './video.js';
-import { keypad, shuffled } from './stages/engine.js';
+import { keypad, shuffled, soundRow } from './stages/engine.js';
+import { stopSound } from './sound.js';
 
 const root = document.getElementById('app');
 let profile = null;
@@ -814,10 +815,11 @@ async function completeStage(meta, mod, result) {
       board,
       bubble(who, lines.findClue),
       lines.note ? h('p', { class: 'small muted result-note' }, lines.note) : '',
+      ...(lines.sound ? soundRow([lines.sound]) : []), // 20회차 완성된 노래 (누르면 재생)
       lines.egg ? resultEgg(who, lines.egg) : '',
       h('div', { class: 'actions' },
-        h('button', { class: 'btn ghost', onclick: () => guard(renderHub) }, '휴게소로'),
-        h('button', { class: 'btn primary', onclick: () => guard(() => renderClue(meta, true)) }, '암호 입력'))));
+        h('button', { class: 'btn ghost', onclick: () => { stopSound(); guard(renderHub); } }, '휴게소로'),
+        h('button', { class: 'btn primary', onclick: () => { stopSound(); guard(() => renderClue(meta, true)); } }, '암호 입력'))));
 }
 
 // ---------- 시작 ----------

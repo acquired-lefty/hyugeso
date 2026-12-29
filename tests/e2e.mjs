@@ -2,13 +2,14 @@
 // 각 회차 파일의 stage 설정(정답 포함)을 읽어 문제 형태별로 자동으로 풀고,
 // 휴대폰·태블릿·PC 세 폭에서 가로 넘침, 화면 오류, 경험치 기록을 확인한다.
 // 실행: python3 -m http.server 8000 & node tests/e2e.mjs   (BASE 환경변수로 주소 변경)
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { SEASON1, ALL_STAGES, DOOR_MAP, hostFor } from '../js/stages/index.js';
 import { boxTarget } from '../js/stages/engine.js';
 
 // 영상 암호 (화면 코드에는 지문만 있음)
 const ANSWERS = JSON.parse(readFileSync(new URL('./clue-answers.json', import.meta.url), 'utf8'));
+const SOURCES = readFileSync(new URL('../assets/sounds/SOURCES.md', import.meta.url), 'utf8');
 const hashOf = (w) => createHash('sha256').update(w.replace(/\s+/g, '').toLowerCase(), 'utf8').digest('hex');
 
 const { chromium } = await import(process.env.PW_MODULE || 'playwright');
@@ -143,7 +144,13 @@ function checkRules(meta, mod, answer) {
   const tag = `rules/${meta.id}`;
   const st = mod.stage;
   if (st.host !== hostFor(meta.week)) fail(`${tag}: 진행 캐릭터 ${st.host} (규칙: ${hostFor(meta.week)})`);
-  const steps = [...st.rounds, ...(st.bonus ? [st.bonus] : [])].flatMap((r) => r.steps);
+  const steps = [...st.rounds, ...(st.extra ? [st.extra] : []), ...(st.bonus ? [st.bonus] : [])].flatMap((r) => r.steps);
+  // 소리 파일이 실제로 있고 출처가 적혀 있는지
+  const sounds = [...steps.flatMap((s) => [...(s.sounds || []), ...(s.after?.sounds || [])]), ...(st.result?.sound ? [st.result.sound] : [])];
+  for (const { src } of sounds) {
+    if (!existsSync(new URL(`../${src}`, import.meta.url))) fail(`${tag}: 소리 파일이 없음 ${src}`);
+    else if (!SOURCES.includes(src.replace('assets/sounds/', ''))) fail(`${tag}: SOURCES.md에 출처가 없음 ${src}`);
+  }
   for (const s of steps) {
     if ((s.kind === 'choice' || s.kind === 'listen') && s.choices.length !== 3) fail(`${tag}: 보기 ${s.choices.length}개 (3개여야 함): ${s.ask}`);
     if (s.hints?.length !== 2 && s.kind !== 'review') fail(`${tag}: 힌트는 2단계여야 함: ${s.ask || s.kind}`);
@@ -199,6 +206,18 @@ async function tryWrong(p, s, tag, hinted = false) {
   if (!hinted && !/힌트/.test(said)) fail(`${tag}: 고르기 오답 뒤 힌트 권유가 없음 (${said})`);
 }
 
+// 소리 버튼을 누르면 '재생 중'이 되고 오류 문구가 나오지 않는지
+async function playsSound(p, snd, tag) {
+  const loaded = p.waitForResponse((r) => r.url().endsWith(snd.src), { timeout: 5000 }).then((r) => r.ok(), () => false);
+  await p.locator('.sound-btn').filter({ hasText: snd.label }).last().click();
+  await p.waitForTimeout(150);
+  const state = (await p.locator('.sound-status').allInnerTexts()).join('');
+  if (!state.includes(`${snd.label} 재생 중`)) fail(`${tag}: 소리 '${snd.label}' 상태 (${state})`);
+  // 같은 파일을 다시 누르면 브라우저 저장본을 쓸 수 있어, 응답은 저장본이 아닐 때만 확인
+  const seen = await p.evaluate((src) => performance.getEntriesByType('resource').some((e) => e.name.endsWith(src)), snd.src);
+  if (!seen && !(await loaded)) fail(`${tag}: 소리 파일을 받지 못함 ${snd.src}`);
+}
+
 async function playRound(p, r, tag, { useHint, wrong, afterLast }) {
   for (let i = 0; i < r.steps.length; i += 1) {
     const s = r.steps[i];
@@ -214,6 +233,11 @@ async function playRound(p, r, tag, { useHint, wrong, afterLast }) {
     }
     if (wrong) await tryWrong(p, s, tag, hintedHere);
     await SOLVE[s.kind](p, s);
+    // 정답 뒤 한 줄 설명과 소리 버튼 (20회차): 누르면 소리 파일이 실제로 재생되는지
+    if (s.after) {
+      if ((await p.locator('.after-note').innerText()) !== s.after.text) fail(`${tag}: 정답 뒤 설명이 없음`);
+      for (const snd of s.after.sounds || []) await playsSound(p, snd, tag);
+    }
     if (afterLast && i === r.steps.length - 1) await afterLast();
     const next = i === r.steps.length - 1 ? '다음으로' : '다음 문제';
     await p.locator(`.stage button:text-is("${next}")`).click();
@@ -243,7 +267,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2026-12-31T09:00:00+09:00')); // 모든 회차 공개 이후 (19회차 2026-12-31)
+  await p.clock.setFixedTime(new Date('2027-01-04T09:00:00+09:00')); // 모든 회차 공개 이후 (20회차 2027-01-04)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
@@ -287,12 +311,25 @@ for (const [name, w] of WIDTHS) {
         await playRound(p, r, `${tag}/r${i + 1}`, { useHint: hint, wrong: full, afterLast });
         await checkOverflow(p, w, `${tag}/r${i + 1}`);
       }
+      // 선택 문제 (20회차 소리 듣기): 태블릿 폭에서는 건너뛰고, 나머지 폭에서는 풀어 봄
+      if (mod.stage.extra) {
+        const x = mod.stage.extra;
+        await checkOverflow(p, w, `${tag}/extra`);
+        if (name === 'tablet') await clickText(p, x.skip);
+        else {
+          await playRound(p, x, `${tag}/extra`, { useHint: {}, wrong: full, afterLast: async () => {
+            if (await p.locator(`.stage button:text-is("${x.skip}")`).count()) fail(`${tag}/extra: 맞힌 뒤에도 건너뛰기 버튼이 있음`);
+            await checkOverflow(p, w, `${tag}/extra-after`);
+          } });
+        }
+      }
       if (mod.stage.bonus) {
         await clickText(p, '도전하기');
         await playRound(p, mod.stage.bonus, `${tag}/bonus`, { useHint: {}, wrong: full });
       }
       await p.waitForSelector('.result');
       if (!(await p.locator(`.result .bubble-${hostFor(meta.week)}`).count())) fail(`${tag}: 결과 화면 대사가 진행 캐릭터가 아님`);
+      if (mod.stage.result?.sound) await playsSound(p, mod.stage.result.sound, `${tag}/result`);
       if (mod.stage.result?.seasonBoard) {
         const n = await p.locator('.season-board li.is-done').count();
         if (n !== SEASON1.filter((s) => s.open && s.load).length) fail(`${tag}: 시즌 클리어 표시 ${n}칸`);
