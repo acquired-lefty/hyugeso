@@ -493,6 +493,31 @@ async function extraChecks(p, w) {
     console.log('ok  remember');
   } catch (err) { fail(`remember: ${err.message.split('\n')[0]}`); }
 
+  // 소리: <audio>가 막힌 기기(앱 안 보기 창 등)에서도 두 번째 방법(Web Audio)으로 끝까지 재생되는지, 없는 파일은 오류로 알리는지
+  try {
+    const q = await (await browser.newContext({ serviceWorkers: 'block' })).newPage();
+    q.setDefaultTimeout(10000);
+    await q.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('막힘', 'NotSupportedError')); });
+    await q.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
+    await q.goto(BASE);
+    for (const [src, want] of [['assets/sounds/s2-w08/do-1.mp3', 'end'], ['assets/sounds/s2-w08/do-2.mp3', 'end'], ['assets/sounds/none.mp3', 'error']]) {
+      await q.evaluate(async (x) => {
+        const { playSound } = await import('./js/sound.js');
+        const b = document.createElement('button');
+        b.id = 'snd-test';
+        b.onclick = () => playSound(x, { onEnd: () => { b.dataset.r = 'end'; }, onError: () => { b.dataset.r = 'error'; } });
+        document.body.replaceChildren(b);
+        b.textContent = '소리';
+      }, new URL(src, BASE).href);
+      await q.click('#snd-test');
+      await q.waitForSelector('#snd-test[data-r]');
+      const got = await q.getAttribute('#snd-test', 'data-r');
+      if (got !== want) fail(`sound: ${src} → ${got} (기대 ${want})`);
+    }
+    await q.context().close();
+    console.log('ok  sound');
+  } catch (err) { fail(`sound: ${err.message.split('\n')[0]}`); }
+
   // 2층: 6회차 클리어 기록을 넣고 복습실·전시실 확인
   try {
     await p.evaluate(() => {

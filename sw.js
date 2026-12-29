@@ -10,6 +10,8 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // 소리 파일은 손대지 않음: 아이폰은 소리를 조각(Range)으로 나눠 요청하는데, 아래처럼 요청을 새로 만들면 그 표시가 빠져 재생이 안 될 수 있음
+  if (req.headers.has('range') || req.destination === 'audio' || req.destination === 'video') return;
   e.respondWith((async () => {
     let res;
     try { res = await fetch(req, { cache: 'no-cache' }); } catch { return fetch(req); }
