@@ -20,6 +20,7 @@
 //            draw(칸 누르기 따라 그리기: 본보기 그림을 보고 n×n 누름판의 칸을 켜고 끔, 16회차)
 //            beat(박자에 맞춰 누르기: 준비 박 뒤 박마다 버튼을 누름, 소리 + 시간 판정, 17회차)
 // 고르기(choice·listen)의 보기는 항상 3개. 숫자 답은 화면 숫자 버튼(0~9)으로만 입력
+// fill의 strip: { total, per, placed? } 1분 한 칸짜리 시간 띠. [한 판 놓기]를 누르면 한 판 길이가 띠 아래에 놓임 (21회차)
 // step.after: { text, sounds } 정답 뒤에 한 줄 설명과 소리 버튼을 보여 줌 (20회차)
 // 모든 step에 hints: ['개념', '구체적으로 쪼개기'] (2단계)
 import { h, bubble, josa } from '../ui.js';
@@ -260,6 +261,34 @@ function divInputs({ r, body, actions, hintBtn, say, attempt, correct, wrong }, 
       else wrong(rem > R ? m.rBig : m.rSmall);
     },
   }, '확인'));
+}
+
+// 시간 띠 (21회차): 위 줄은 모래시계 시간(1분 한 칸), 아래 줄은 놓은 판. 시간을 넘기는 판까지 하나 놓아 볼 수 있음
+function stripBoard({ total, per, placed = 0 }) {
+  const max = Math.ceil(total / per);
+  const cw = 300 / (max * per);
+  const n = (v) => Number(v.toFixed(1));
+  let k = placed;
+  const fig = h('div', { class: 'exp-figure strip-figure' });
+  const status = h('p', { class: 'muted small strip-status', role: 'status' });
+  const add = h('button', { class: 'btn strip-add', type: 'button', onclick: () => { k += 1; draw(); } }, '한 판 놓기');
+  const sub = h('button', { class: 'btn ghost strip-sub', type: 'button', onclick: () => { k -= 1; draw(); } }, '한 판 빼기');
+  function draw() {
+    const end = n(10 + total * cw);
+    const over = k * per > total;
+    fig.innerHTML = `<svg viewBox="0 0 320 112" class="exp-art strip-art" role="img" aria-label="${total}칸짜리 시간 띠. 아래에 ${per}칸짜리 판이 ${k}개 놓임">
+  <rect width="320" height="112" rx="10" fill="#EADFC3"/>
+  <text x="10" y="20" font-size="14" font-weight="700" fill="#1A1F33">모래시계 ${total}분</text>
+  ${Array.from({ length: total }, (_, i) => `<rect class="strip-min" x="${n(10 + i * cw)}" y="28" width="${n(cw)}" height="24" fill="#F6DDA6" stroke="#7A5A2E" stroke-width="1.5"/>`).join('')}
+  ${Array.from({ length: k }, (_, i) => `<g class="strip-game ${(i + 1) * per > total ? 'is-over' : ''}"><rect x="${n(11 + i * per * cw)}" y="62" width="${n(per * cw - 2)}" height="32" rx="5" fill="${(i + 1) * per > total ? '#F3C3D2' : '#8ED8C9'}" stroke="#1A1F33" stroke-width="2"/>${Array.from({ length: per - 1 }, (__, j) => `<path d="M${n(10 + (i * per + j + 1) * cw)} 63v7" stroke="#1A1F33" stroke-width="1.5"/>`).join('')}</g>`).join('')}
+  <path d="M${end} 24V102" stroke="#A33A62" stroke-width="3" stroke-dasharray="5 4"/>
+  ${Array.from({ length: k }, (_, i) => `<text x="${n(10 + (i + 0.5) * per * cw)}" y="87" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1F33" paint-order="stroke" stroke="${(i + 1) * per > total ? '#F3C3D2' : '#8ED8C9'}" stroke-width="6">한 판</text>`).join('')}</svg>`;
+    add.disabled = k >= max;
+    sub.disabled = k <= placed;
+    status.textContent = over ? '빨간 점선이 모래시계가 끝나는 때예요. 마지막 판이 넘었어요.' : `띠 한 칸은 1분, 한 판은 ${per}칸이에요.`;
+  }
+  draw();
+  return [fig, h('div', { class: 'strip-btns' }, sub, add), status];
 }
 
 const KINDS = {
@@ -586,6 +615,7 @@ const KINDS = {
     body.append(
       fig,
       h('p', { class: 'ask' }, s.ask),
+      ...(s.strip ? stripBoard(s.strip) : []),
       h('p', { class: 'div-eq', 'aria-label': s.eqLabel || s.eq }, s.eq),
       pad.el);
     actions.replaceChildren(hintBtn, h('button', {

@@ -78,7 +78,11 @@ const SOLVE = {
     await clickText(p, '확인');
   },
   async table(p, s) { await enterNumbers(p, s.cols.map((c) => c.answer)); await clickText(p, '확인'); },
-  async fill(p, s) { await enterNumbers(p, [s.answer]); await clickText(p, '확인'); },
+  async fill(p, s) {
+    if (s.strip) await tryStrip(p, s);
+    await enterNumbers(p, [s.answer]);
+    await clickText(p, '확인');
+  },
   async launch(p, s) { await enterNumbers(p, [s.answer]); await clickText(p, '발사'); },
   async draw(p, s) {
     for (const [row, col] of s.cells) await p.locator(`.draw-cell[data-r="${row}"][data-c="${col}"]`).click();
@@ -94,6 +98,19 @@ const SOLVE = {
     await answerItem(p, s.pool.find((x) => x.q === q));
   },
 };
+
+// 시간 띠 (21회차): 넘칠 때까지 한 판씩 놓으면 넘친 판만 색이 바뀌고, 처음 놓인 판보다 더 뺄 수는 없음
+async function tryStrip(p, { strip: { total, per, placed = 0 } }) {
+  const max = Math.ceil(total / per);
+  const now = () => p.locator('.strip-game').count();
+  const add = p.locator('.strip-add'); const sub = p.locator('.strip-sub');
+  while (await sub.isEnabled()) await sub.click(); // 앞서 놓아 본 판이 있으면 처음으로
+  if (await now() !== placed) fail(`strip ${total}/${per}: 처음 놓인 판 ${await now()}`);
+  if (await p.locator('.strip-min').count() !== total) fail(`strip ${total}/${per}: 띠 칸 수가 다름`);
+  for (let i = placed; i < max; i += 1) await add.click();
+  const over = await p.locator('.strip-game.is-over').count();
+  if (await now() !== max || over !== (max * per > total ? 1 : 0) || await add.isEnabled()) fail(`strip ${total}/${per}: 끝까지 놓은 모습이 다름`);
+}
 
 // 이미 시작한 북에 맞춰 누름. shift(ms): 일부러 늦거나 이르게, flip: 버튼을 바꿔 누름
 async function runBeat(p, s, shift, flip = false) {
@@ -267,7 +284,7 @@ for (const [name, w] of WIDTHS) {
   p.on('pageerror', (e) => fail(`${name}: 화면 오류 ${e.message}`));
   await p.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: DEMO_CONFIG }));
   await p.route(/jsdelivr|fonts\.googleapis|fonts\.gstatic/, (r) => r.abort());
-  await p.clock.setFixedTime(new Date('2027-01-04T09:00:00+09:00')); // 모든 회차 공개 이후 (20회차 2027-01-04)
+  await p.clock.setFixedTime(new Date('2027-01-07T09:00:00+09:00')); // 모든 회차 공개 이후 (21회차 2027-01-07)
   await p.goto(BASE);
   await p.evaluate(() => localStorage.clear());
   await p.reload();
@@ -337,7 +354,20 @@ for (const [name, w] of WIDTHS) {
         if (!(await p.locator('.egg-line p').innerText()).includes(mod.stage.result.egg.line)) fail(`${tag}: 떡밥 대사가 없음`);
       }
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}-${meta.id}-result.png`, fullPage: true });
-      await p.click('.result >> text=암호 입력');
+      // 결과 화면의 '오늘은 여기까지'(21회차): 가장 큰 단추이고 휴게소로 돌아감. 태블릿 폭에서는 눌러 보고 오락실 목록에서 암호를 입력
+      const bye = mod.stage.result?.bye;
+      let clueBack = '휴게소로';
+      if (bye) {
+        const area = async (t) => { const b = await p.locator(`.result .actions button:text-is("${t}")`).boundingBox(); return b.width * b.height; };
+        if (await area(bye) <= await area('암호 입력')) fail(`${tag}: '${bye}' 단추가 가장 크지 않음`);
+      }
+      if (bye && name === 'tablet') {
+        await p.click(`.result button:text-is("${bye}")`);
+        await p.waitForSelector('.scene');
+        await p.click('[data-door="arcade"]');
+        await p.locator('.arcade-weeks .week', { hasText: meta.title }).locator('button:text-is("암호 입력")').click();
+        clueBack = '오락실 문 앞으로';
+      } else await p.click('.result >> text=암호 입력');
       await p.fill('#clue', '틀린 암호');
       await p.click('.clue-form button:text-is("확인")');
       if (!/아닌|아니|아닙/.test(await p.locator('.talk p').innerText())) fail(`${tag}: 틀린 암호가 통과됨`);
@@ -360,7 +390,8 @@ for (const [name, w] of WIDTHS) {
       const expect = ['clear', 'team', 'clue', ...(mod.stage.bonus ? ['bonus'] : []), ...(full && !hint.left ? [] : ['no_hint'])].sort().join(',');
       if (log !== expect) fail(`${tag}: 경험치 기록 ${log} (기대 ${expect})`);
       if (!db.progress[meta.id]?.cleared) fail(`${tag}: 클리어 기록 없음`);
-      await p.click('.clue-form button:text-is("휴게소로")');
+      await p.click(`.clue-form button:text-is("${clueBack}")`);
+      if (clueBack !== '휴게소로') { await p.waitForSelector('.arcade'); await p.click('.arcade .stage-head button'); }
       await p.waitForSelector('.scene');
       // 중간 미션 첫 클리어 뒤 허브: 위층 불·계단 연출
       if (meta.id === 's1-w06') {
