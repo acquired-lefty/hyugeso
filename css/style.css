@@ -641,6 +641,14 @@ textarea {
 .wave-art .after, .is-lit .wave-art .before { display: none; }
 .is-lit .wave-art .after { display: inline; }
 .exp-figure .wave-art { max-width: 360px; }
+/* 21회차: 모래시계·나무 받침 그림, 시간 띠, 결과 화면의 큰 '오늘은 여기까지' 단추 */
+.promise-art .after, .is-lit .promise-art .before { display: none; }
+.is-lit .promise-art .after { display: inline; }
+.exp-figure .promise-art, .exp-figure .strip-art { max-width: 420px; }
+.strip-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0; }
+.strip-add { background: var(--mint); color: var(--ink); }
+.strip-status { text-align: center; }
+.result .btn.bye { order: 1; flex: 1 0 100%; min-height: 64px; font-size: 1.25rem; }
 .choice-btn .choice-art svg.wave-line { width: 200px; height: 64px; }
 .wave-art .glow-still { display: none; }
 @media (prefers-reduced-motion: reduce) {
