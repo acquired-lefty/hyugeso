@@ -645,6 +645,12 @@ textarea {
 .promise-art .after, .is-lit .promise-art .before { display: none; }
 .is-lit .promise-art .after { display: inline; }
 .exp-figure .promise-art, .exp-figure .strip-art { max-width: 420px; }
+/* 22회차: 칸 이름이 길어 줄이 바뀔 때 낱말 가운데서 끊기지 않게 */
+.state-btn, .bin span { word-break: keep-all; overflow-wrap: anywhere; }
+/* 22회차: 윷말이 간 길·윷판 그림 (정답 앞·뒤) */
+.yut-art .after, .is-lit .yut-art .before { display: none; }
+.is-lit .yut-art .after { display: inline; }
+.exp-figure .yut-art { max-width: 420px; }
 .strip-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 6px 0; }
 .strip-add { background: var(--mint); color: var(--ink); }
 .strip-status { text-align: center; }
