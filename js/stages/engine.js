@@ -412,7 +412,7 @@ const KINDS = {
       h('button', {
         class: 'btn primary',
         onclick: () => {
-          if (picked.includes(null)) { say(r.who, '아직 칸을 안 고른 물건이 있는 거지.'); return; }
+          if (picked.includes(null)) { say(r.who, s.emptyMsg || '아직 칸을 안 고른 물건이 있는 거지.'); return; }
           attempt();
           if (picked.every((p, i) => p === s.items[i][1])) {
             if (s.artOk && fig) fig.classList.add(s.artOk);
